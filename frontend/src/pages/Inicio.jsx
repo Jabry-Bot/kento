@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { acceder } from '../api/cliente'
 import { SinGimnasio } from '../components/SinGimnasio'
-import { BuscarGimnasio } from '../components/BuscarGimnasio'
 
 export const Inicio = () => {
   const [membresias, setMembresias] = useState(null)
@@ -40,7 +39,6 @@ export const Inicio = () => {
           ))}
         </ul>
       )}
-      <BuscarGimnasio />
     </>
   )
 }

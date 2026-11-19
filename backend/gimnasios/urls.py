@@ -23,13 +23,14 @@ urlpatterns = [
         views.dar_de_baja,
         name="dar_de_baja",
     ),
-    path("<int:gimnasio_id>/salir/", views.salir, name="salir"),
-    path("buscar/", views.buscar_gimnasios, name="buscar_gimnasios"),
-    path("<int:gimnasio_id>/solicitar/", views.solicitar, name="solicitar"),
-    path("<int:gimnasio_id>/solicitudes/", views.solicitudes, name="solicitudes"),
     path(
-        "<int:gimnasio_id>/solicitudes/<int:solicitud_id>/",
-        views.responder_solicitud,
-        name="responder_solicitud",
+        "<int:gimnasio_id>/amonestaciones/", views.amonestaciones, name="amonestaciones"
     ),
+    path(
+        "<int:gimnasio_id>/amonestaciones/<int:amonestacion_id>/",
+        views.borrar_amonestacion,
+        name="borrar_amonestacion",
+    ),
+    path("<int:gimnasio_id>/avisos/", views.enviar_aviso, name="enviar_aviso"),
+    path("<int:gimnasio_id>/datos/", views.datos_entrenador, name="datos_entrenador"),
 ]

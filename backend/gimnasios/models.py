@@ -67,40 +67,35 @@ class Invitacion(models.Model):
         return f"{self.gimnasio} // ({self.rol} -> {self.codigo})"
 
 
-ESTADOS_SOLICITUD = (
-    ("pendiente", "Pendiente"),
-    ("aceptada", "Aceptada"),
-    ("rechazada", "Rechazada"),
+GRAVEDADES = (
+    ("leve", "Leve"),
+    ("grave", "Grave"),
 )
 
 
-class Solicitud(models.Model):
-    usuario = models.ForeignKey(
-        User, on_delete=models.CASCADE, related_name="solicitudes"
-    )
+class Amonestacion(models.Model):
     gimnasio = models.ForeignKey(
-        Gimnasio, on_delete=models.CASCADE, related_name="solicitudes"
+        Gimnasio, on_delete=models.CASCADE, related_name="amonestaciones"
     )
-    estado = models.CharField(
-        max_length=15, choices=ESTADOS_SOLICITUD, default="pendiente"
+    alumno = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="amonestaciones"
     )
-    fecha = models.DateTimeField(auto_now_add=True)
+    autor = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="amonestaciones_puestas",
+    )
+    motivo = models.CharField(max_length=255)
+    gravedad = models.CharField(
+        max_length=15, choices=GRAVEDADES, blank=False, default="leve"
+    )
+    fecha = models.DateField(auto_now_add=True)
+
+    class Meta:
+        ordering = [
+            "-fecha",
+        ]
 
     def __str__(self):
-        return f"{self.usuario} -> {self.gimnasio} ({self.estado})"
-
-    def resolver_solicitud(self, estado):
-        self.estado = estado
-        self.save()
-        if self.estado == "aceptada":
-            membresia, creada = Membresia.objects.get_or_create(
-                usuario=self.usuario,
-                gimnasio=self.gimnasio,
-                defaults={"rol": "alumno"},
-            )
-            if not creada and not membresia.active:
-                membresia.active = True
-                membresia.rol = "alumno"
-                membresia.save()
-                return self.estado
-        return self.estado
+        return f"{self.alumno} - {self.gravedad} ({self.fecha})"

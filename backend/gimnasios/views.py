@@ -1,7 +1,8 @@
 from datetime import timedelta
 
-from django.db.models import Q
+from django.contrib.auth.models import User
 from django.utils import timezone
+from notificaciones.models import Notificacion
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -104,6 +105,7 @@ def ver_invitacion(request, codigo):
     )
 
 
+# Mas adelante convertirlo en un metodo de Invitacion
 @api_view(["POST"])
 def aceptar_invitacion(request, codigo):
     invitacion = Invitacion.objects.filter(codigo=codigo).first()
@@ -130,6 +132,13 @@ def aceptar_invitacion(request, codigo):
 
     invitacion.usos += 1
     invitacion.save()
+    if membresia.rol == "alumno":
+        Notificacion.avisar_entrenadores(
+            invitacion.gimnasio_id,
+            "Alumno nuevo",
+            f"{request.user.get_full_name() or request.user.email} se ha unido",
+            f"/gimnasios/{invitacion.gimnasio_id}",
+        )
     return Response(MembresiaSerializer(membresia).data, status=201)
 
 
@@ -193,62 +202,104 @@ def salir(request, gimnasio_id):
     return Response(status=204)
 
 
-@api_view(["GET"])
-def buscar_gimnasios(request):
-    texto = request.query_params.get("q", "").strip()
-    if len(texto) < 2:
-        return Response([])
+@api_view(["GET", "POST"])
+@permission_classes([EsMiembro])
+def amonestaciones(request, gimnasio_id):
+    if request.method == "GET":
+        amonestados = Amonestacion.objects.filter(gimnasio_id=gimnasio_id)
 
-    gimnasios = Gimnasio.objects.filter(
-        Q(nombre__icontains=texto) | Q(ciudad__icontains=texto)
-    )[:20]
-    return Response(GimnasioSerializer(gimnasios, many=True).data)
+        if request.membresia.rol == "alumno":
+            amonestados = amonestados.filter(alumno=request.user)
+        else:
+            alumno_id = request.query_params.get("alumno", "")
+            if alumno_id.isdigit():
+                amonestados = amonestados.filter(alumno_id=alumno_id)
+
+        return Response(AmonestacionSerializer(amonestados, many=True).data)
+
+    if request.membresia.rol == "alumno":
+        return Response(
+            {"error": "Solo los entrenadores pueden poner amonestaciones"}, status=403
+        )
+
+    amonestacion_srz = AmonestacionSerializer(data=request.data)
+    if not amonestacion_srz.is_valid():
+        return Response(amonestacion_srz.errors, status=400)
+
+    alumno = amonestacion_srz.validated_data["alumno"]
+    es_alumno = Membresia.objects.filter(
+        gimnasio_id=gimnasio_id, usuario=alumno, rol="alumno", active=True
+    ).exists()
+    if not es_alumno:
+        return Response(
+            {"error": "Este alumno no pertenece a este gimnasio"}, status=400
+        )
+
+    amonestacion = amonestacion_srz.save(gimnasio_id=gimnasio_id, autor=request.user)
+
+    Notificacion.objects.create(
+        usuario=alumno,
+        titulo="Amonestacion",
+        texto=f"{amonestacion.gravedad}: {amonestacion.motivo}",
+        enlace=f"/gimnasios/{gimnasio_id}",
+    )
+    return Response(amonestacion_srz.data, status=201)
+
+
+@api_view(["DELETE"])
+@permission_classes([EsEntrenador])
+def borrar_amonestacion(request, gimnasio_id, amonestacion_id):
+    amonestacion = Amonestacion.objects.filter(
+        id=amonestacion_id, gimnasio_id=gimnasio_id
+    ).first()
+    if not amonestacion:
+        return Response({"error": "Esta amonestación no existe"}, status=404)
+    amonestacion.delete()
+    return Response(status=204)
 
 
 @api_view(["POST"])
-def solicitar(request, gimnasio_id):
-    refresco = timezone.now() - timedelta(days=30)
-    gimnasio = Gimnasio.objects.filter(id=gimnasio_id).first()
-    if not gimnasio:
-        return Response({"error": "Este gimnasio no existe"}, status=404)
+@permission_classes([EsEntrenador])
+def enviar_aviso(request, gimnasio_id):
+    aviso_srz = AvisoSerializer(data=request.data)
+    if not aviso_srz.is_valid():
+        return Response(aviso_srz.errors, status=400)
+    datos = aviso_srz.validated_data
+    alumnos = User.objects.filter(
+        membresias__gimnasio_id=gimnasio_id,
+        membresias__rol="alumno",
+        membresias__active=True,
+    )
+    if "alumno" in datos:
+        alumnos = alumnos.filter(id=datos["alumno"])
+        if not alumnos.exists():
+            return Response({"error": "Ese alumno no es de este gimnasio"}, status=400)
 
-    if Membresia.objects.filter(
-        usuario=request.user, gimnasio=gimnasio, active=True
-    ).exists():
-        return Response({"error": "Ya eres miembro del gimnasio"}, status=400)
-    if gimnasio.solicitudes.filter(
-        Q(estado="pendiente") | Q(estado="rechazada", fecha__gte=refresco),
-        usuario=request.user,
-    ):
-        return Response(
-            {"error": "No puedes volver a solicitar este gimnasio"}, status=403
+    for alumno in alumnos:
+        Notificacion.objects.create(
+            usuario=alumno,
+            titulo=datos["titulo"],
+            texto=datos.get("texto", ""),
+            enlace=f"/gimnasios/{gimnasio_id}",
         )
-
-    gimnasio.solicitudes.create(usuario=request.user)
-    return Response({"mensaje": "Solicitud enviada"}, status=201)
+    return Response({"enviados": len(alumnos)}, status=201)
 
 
 @api_view(["GET"])
 @permission_classes([EsEntrenador])
-def solicitudes(request, gimnasio_id):
-    pendientes = Solicitud.objects.filter(
-        gimnasio_id=gimnasio_id, estado="pendiente"
-    ).order_by("fecha")
-    return Response(SolicitudSerializer(pendientes, many=True).data)
-
-
-@api_view(["PATCH"])
-@permission_classes([EsEntrenador])
-def responder_solicitud(request, gimnasio_id, solicitud_id):
-    solicitud = Solicitud.objects.filter(
-        id=solicitud_id, gimnasio_id=gimnasio_id, estado="pendiente"
-    ).first()
-    if not solicitud:
-        return Response({"error": "Esta solicitud no existe"}, status=404)
-
-    estado = request.data.get("estado")
-    if estado not in ("aceptada", "rechazada"):
-        return Response({"error": "Ese estado no existe"}, status=400)
-
-    solicitud.resolver_solicitud(estado)
-    return Response(status=204)
+def datos_entrenador(request, gimnasio_id):
+    hoy = timezone.localdate()
+    alumnos = Membresia.objects.filter(
+        gimnasio_id=gimnasio_id, rol="alumno", active=True
+    )
+    return Response(
+        {
+            "alumnos": alumnos.count(),
+            "altas_30_dias": alumnos.filter(
+                fecha_alta__date__gte=hoy - timedelta(days=30)
+            ).count(),
+            "amonestaciones_90_dias": Amonestacion.objects.filter(
+                gimnasio_id=gimnasio_id, fecha__gte=hoy - timedelta(days=90)
+            ).count(),
+        }
+    )
