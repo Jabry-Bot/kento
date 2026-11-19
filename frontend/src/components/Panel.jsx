@@ -15,7 +15,6 @@ export const Panel = ({ gimnasioId }) => {
   const cifras = [
     ['Alumnos activos', datos.alumnos],
     ['Altas en 30 días', datos.altas_30_dias],
-    ['Solicitudes pendientes', datos.solicitudes],
     ['Amonestaciones en 90 días', datos.amonestaciones_90_dias],
   ]
   return (

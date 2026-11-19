@@ -48,7 +48,7 @@ export const SinGimnasio = ({ alCrear }) => {
       <button type="submit" className="rounded bg-primario px-4 py-2 text-white">
         Crear gimnasio
       </button>
-      <p className="text-tenue">¿Eres alumno? Pide el QR de invitación a tu entrenador.</p>
+      <p className="text-tenue">¿Eres alumno? Pide a tu entrenador que te invite por correo.</p>
 
       {error && <p className="text-primario">{error}</p>}
     </form>

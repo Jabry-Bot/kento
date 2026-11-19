@@ -1,4 +1,3 @@
-import { QRCodeSVG } from 'qrcode.react'
 import { useEffect, useState } from 'react'
 import { acceder } from '../api/cliente'
 
@@ -66,7 +65,6 @@ export const Invitaciones = ({ gimnasioId, rol }) => {
               {invitacion.rol} {'->'} {invitacion.usos}/{invitacion.usos_max} (caduca:{' '}
               {new Date(invitacion.caduca).toLocaleDateString()})
             </p>
-            <QRCodeSVG value={enlace(invitacion.codigo)} size={160} />
             <button
               onClick={() => navigator.clipboard.writeText(enlace(invitacion.codigo))}
               className="text-tenue underline"

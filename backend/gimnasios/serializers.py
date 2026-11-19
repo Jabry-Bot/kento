@@ -41,14 +41,6 @@ class MiembroSerializer(serializers.ModelSerializer):
         return {"edad": perfil.edad, "sexo": perfil.sexo, "peso": perfil.peso}
 
 
-class SolicitudSerializer(serializers.ModelSerializer):
-    usuario = UsuarioSerializer(read_only=True)
-
-    class Meta:
-        model = Solicitud
-        fields = ["id", "usuario", "fecha"]
-
-
 class AmonestacionSerializer(serializers.ModelSerializer):
     alumno_nombre = serializers.CharField(source="alumno.get_full_name", read_only=True)
     autor_nombre = serializers.CharField(source="autor.get_full_name", read_only=True)

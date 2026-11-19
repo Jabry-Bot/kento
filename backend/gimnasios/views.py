@@ -1,7 +1,6 @@
 from datetime import timedelta
 
 from django.contrib.auth.models import User
-from django.db.models import Q
 from django.utils import timezone
 from notificaciones.models import Notificacion
 from rest_framework.decorators import api_view, permission_classes
@@ -203,80 +202,6 @@ def salir(request, gimnasio_id):
     return Response(status=204)
 
 
-@api_view(["GET"])
-def buscar_gimnasios(request):
-    texto = request.query_params.get("q", "").strip()
-    if len(texto) < 2:
-        return Response([])
-
-    gimnasios = Gimnasio.objects.filter(
-        Q(nombre__icontains=texto) | Q(ciudad__icontains=texto)
-    )[:20]
-    return Response(GimnasioSerializer(gimnasios, many=True).data)
-
-
-@api_view(["POST"])
-def solicitar(request, gimnasio_id):
-    refresco = timezone.now() - timedelta(days=30)
-    gimnasio = Gimnasio.objects.filter(id=gimnasio_id).first()
-    if not gimnasio:
-        return Response({"error": "Este gimnasio no existe"}, status=404)
-
-    if Membresia.objects.filter(
-        usuario=request.user, gimnasio=gimnasio, active=True
-    ).exists():
-        return Response({"error": "Ya eres miembro del gimnasio"}, status=400)
-    if gimnasio.solicitudes.filter(
-        Q(estado="pendiente") | Q(estado="rechazada", fecha__gte=refresco),
-        usuario=request.user,
-    ):
-        return Response(
-            {"error": "No puedes volver a solicitar este gimnasio"}, status=403
-        )
-
-    gimnasio.solicitudes.create(usuario=request.user)
-    Notificacion.avisar_entrenadores(
-        gimnasio.id,
-        "Solicitud nueva",
-        f"{request.user.get_full_name() or request.user.email} quiere unirse",
-        f"/gimnasios/{gimnasio.id}",
-    )
-    return Response({"mensaje": "Solicitud enviada"}, status=201)
-
-
-@api_view(["GET"])
-@permission_classes([EsEntrenador])
-def solicitudes(request, gimnasio_id):
-    pendientes = Solicitud.objects.filter(
-        gimnasio_id=gimnasio_id, estado="pendiente"
-    ).order_by("fecha")
-    return Response(SolicitudSerializer(pendientes, many=True).data)
-
-
-@api_view(["PATCH"])
-@permission_classes([EsEntrenador])
-def responder_solicitud(request, gimnasio_id, solicitud_id):
-    solicitud = Solicitud.objects.filter(
-        id=solicitud_id, gimnasio_id=gimnasio_id, estado="pendiente"
-    ).first()
-    if not solicitud:
-        return Response({"error": "Esta solicitud no existe"}, status=404)
-
-    estado = request.data.get("estado")
-    if estado not in ("aceptada", "rechazada"):
-        return Response({"error": "Ese estado no existe"}, status=400)
-
-    solicitud.resolver_solicitud(estado)
-    aceptada = estado == "aceptada"
-    Notificacion.objects.create(
-        usuario=solicitud.usuario,
-        titulo=f"Solicitud {estado}",
-        texto=f"{solicitud.gimnasio.nombre} ha {'aceptado' if aceptada else 'rechazado'} tu solicitud",
-        enlace=f"/gimnasios/{gimnasio_id}" if aceptada else "/",
-    )
-    return Response(status=204)
-
-
 @api_view(["GET", "POST"])
 @permission_classes([EsMiembro])
 def amonestaciones(request, gimnasio_id):
@@ -372,9 +297,6 @@ def datos_entrenador(request, gimnasio_id):
             "alumnos": alumnos.count(),
             "altas_30_dias": alumnos.filter(
                 fecha_alta__date__gte=hoy - timedelta(days=30)
-            ).count(),
-            "solicitudes": Solicitud.objects.filter(
-                gimnasio_id=gimnasio_id, estado="pendiente"
             ).count(),
             "amonestaciones_90_dias": Amonestacion.objects.filter(
                 gimnasio_id=gimnasio_id, fecha__gte=hoy - timedelta(days=90)
