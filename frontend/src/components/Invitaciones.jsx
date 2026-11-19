@@ -1,10 +1,17 @@
 import { useEffect, useState } from 'react'
-import { acceder } from '../api/cliente'
+import { acceder, primerError } from '../api/cliente'
+import { useForm } from '../hooks/useForm'
 
 export const Invitaciones = ({ gimnasioId, rol }) => {
   const [invitaciones, setInvitaciones] = useState([])
-  const [rolInvitado, setRolInvitado] = useState('alumno')
   const [error, setError] = useState(null)
+  const {
+    email,
+    rol: rolInvitado,
+    formState,
+    onInputChange,
+    onResetForm,
+  } = useForm({ email: '', rol: 'alumno' })
   const ruta = `/api/gimnasios/${gimnasioId}/invitaciones/`
 
   useEffect(() => {
@@ -15,66 +22,114 @@ export const Invitaciones = ({ gimnasioId, rol }) => {
     cargarInvitaciones()
   }, [ruta])
 
-  const crearInvitacion = async () => {
-    const resp = await acceder(ruta, {
-      method: 'POST',
-      body: JSON.stringify({ rol: rolInvitado }),
-    })
+  const enviar = async (e) => {
+    e.preventDefault()
+    setError(null)
+
+    const resp = await acceder(ruta, { method: 'POST', body: JSON.stringify(formState) })
     const datos = await resp.json()
+
     if (!resp.ok) {
-      setError(datos.error ?? 'No se ha podido crear la invitacion')
+      setError(primerError(datos))
       return
     }
     setInvitaciones([datos, ...invitaciones])
+    onResetForm()
   }
 
-  const anularInvitaciones = async (id) => {
-    const resp = await acceder(`${ruta}${id}/`, { method: 'DELETE' })
-    if (resp.ok) setInvitaciones(invitaciones.filter((invitacion) => invitacion.id !== id))
+  const responder = async (invitacion, estado) => {
+    const opciones = estado
+      ? { method: 'PATCH', body: JSON.stringify({ estado }) }
+      : { method: 'DELETE' }
+    const resp = await acceder(`${ruta}${invitacion.id}/`, opciones)
+
+    if (!resp.ok) {
+      setError(primerError(await resp.json()))
+      return
+    }
+    setInvitaciones(invitaciones.filter((i) => i.id !== invitacion.id))
   }
 
-  const enlace = (codigo) => `${window.location.origin}/invitacion/${codigo}`
+  const pendientes = invitaciones.filter((i) => i.estado === 'pendiente')
+  const enviadas = invitaciones.filter((i) => i.estado === 'enviada')
 
   return (
     <section className="flex w-full max-w-sm flex-col gap-3">
       <h2 className="text-xl font-bold text-tinta">Invitaciones</h2>
-      <div className="flex gap-2">
-        <select
-          value={rolInvitado}
-          onChange={(e) => setRolInvitado(e.target.value)}
-          className="flex-1 rounded border border-borde bg-superficie px-3 py-2"
-        >
-          <option value="alumno">Alumno</option>
-          {rol === 'propietario' && <option value="entrenador">Entrenador</option>}
-          {rol === 'propietario' && <option value="propietario">Propietario</option>}
-        </select>
-        <button onClick={crearInvitacion} className="rounded bg-primario px-4 py-2 text-white">
-          Crear
-        </button>
-      </div>
+
+      <form onSubmit={enviar} className="flex flex-col gap-2">
+        <input
+          type="email"
+          name="email"
+          value={email}
+          onChange={onInputChange}
+          placeholder="Email de la persona"
+          required
+          className="rounded border border-borde bg-superficie px-3 py-2"
+        />
+        <div className="flex gap-2">
+          <select
+            name="rol"
+            value={rolInvitado}
+            onChange={onInputChange}
+            className="flex-1 rounded border border-borde bg-superficie px-3 py-2"
+          >
+            <option value="alumno">Alumno</option>
+            {rol === 'propietario' && <option value="entrenador">Entrenador</option>}
+            {rol === 'propietario' && <option value="propietario">Propietario</option>}
+          </select>
+          <button className="rounded bg-primario px-4 py-2 text-white">Enviar</button>
+        </div>
+      </form>
 
       {error && <p className="text-primario">{error}</p>}
 
-      <ul className="flex flex-col gap-3">
-        {invitaciones.map((invitacion) => (
+      {pendientes.length > 0 && <h3 className="font-bold text-tinta">Pendientes de aceptar</h3>}
+      <ul className="flex flex-col gap-2">
+        {pendientes.map((invitacion) => (
           <li
             key={invitacion.id}
-            className="flex flex-col items-center gap-2 rounded border border-borde bg-superficie p-3"
+            className="flex items-center gap-3 rounded border border-borde bg-superficie p-3"
           >
-            <p className="text-tinta">
-              {invitacion.rol} {'->'} {invitacion.usos}/{invitacion.usos_max} (caduca:{' '}
-              {new Date(invitacion.caduca).toLocaleDateString()})
-            </p>
+            <div className="flex-1">
+              <p className="font-bold text-tinta">
+                {invitacion.invitado.first_name} {invitacion.invitado.last_name}
+              </p>
+              <p className="text-tenue">
+                {invitacion.email} - {invitacion.rol}
+              </p>
+            </div>
             <button
-              onClick={() => navigator.clipboard.writeText(enlace(invitacion.codigo))}
-              className="text-tenue underline"
-            >
-              Copiar enlace
-            </button>
-            <button
-              onClick={() => anularInvitaciones(invitacion.id)}
+              onClick={() => responder(invitacion, 'aceptada')}
               className="text-primario underline"
             >
+              Aceptar
+            </button>
+            <button
+              onClick={() => responder(invitacion, 'rechazada')}
+              className="text-tenue underline"
+            >
+              Rechazar
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      {enviadas.length > 0 && <h3 className="font-bold text-tinta">Enviadas</h3>}
+      <ul className="flex flex-col gap-2">
+        {enviadas.map((invitacion) => (
+          <li
+            key={invitacion.id}
+            className="flex items-center gap-3 rounded border border-borde bg-superficie p-3"
+          >
+            <div className="flex-1">
+              <p className="text-tinta">{invitacion.email}</p>
+              <p className="text-tenue">
+                {invitacion.rol} - caduca el{' '}
+                {new Date(invitacion.caduca).toLocaleDateString('es-ES')}
+              </p>
+            </div>
+            <button onClick={() => responder(invitacion)} className="text-primario underline">
               Anular
             </button>
           </li>

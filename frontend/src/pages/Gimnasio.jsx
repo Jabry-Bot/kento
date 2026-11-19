@@ -17,7 +17,7 @@ export const Gimnasio = () => {
     const cargarMembresia = async () => {
       const resp = await acceder('/api/gimnasios/')
       const membresias = await resp.json()
-      const membresia_buscada = membresias.find((m) => m.gimnasio.id === parseInt(gimnasioId))
+      const membresia_buscada = membresias.find((m) => m.gimnasio.id === parseInt(gimnasioId) && m.gimnasio.estado === 'activo')
       setMembresia(membresia_buscada ?? false)
     }
     cargarMembresia()

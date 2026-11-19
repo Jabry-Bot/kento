@@ -11,12 +11,21 @@ ROLES = (
     ("alumno", "Alumno"),
 )
 
+ESTADOS_GIMNASIO = (
+    ("pendiente", "Pendiente de activar"),
+    ("activo", "Activo"),
+    ("suspendido", "Suspendido"),
+)
+
 
 class Gimnasio(models.Model):
     nombre = models.CharField(max_length=150)
     ciudad = models.CharField(max_length=100, blank=True)
     logo = models.ImageField(upload_to="logos/", blank=True)
     creado = models.DateTimeField(auto_now_add=True)
+    estado = models.CharField(
+        max_length=15, choices=ESTADOS_GIMNASIO, default="pendiente"
+    )
 
     def __str__(self):
         return self.nombre
@@ -44,27 +53,62 @@ def caducidad_por_defecto():
     return timezone.now() + timedelta(days=7)
 
 
+ESTADOS_INVITACION = (
+    ("enviada", "Enviada"),
+    ("pendiente", "Pendiente de aceptar"),
+    ("aceptada", "Aceptada"),
+    ("rechazada", "Rechazada"),
+    ("anulada", "Anulada"),
+)
+
+
 class Invitacion(models.Model):
     gimnasio = models.ForeignKey(
         Gimnasio, on_delete=models.CASCADE, related_name="invitaciones"
     )
+    email = models.EmailField()
     rol = models.CharField(max_length=15, choices=ROLES)
     codigo = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     creada_por = models.ForeignKey(User, on_delete=models.CASCADE)
+    invitado = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="invitaciones",
+    )
     # Sin parentesis se crea la fecha cuando se crea la invitacion.
     # Con parentesis se crea la fecha cuando arranca el server en DEV y PROD
     caduca = models.DateTimeField(default=caducidad_por_defecto)
-    usos = models.PositiveIntegerField(default=0)
-    usos_max = models.PositiveIntegerField(default=50)
-    active = models.BooleanField(default=True)
+    fecha_creacion = models.DateTimeField(auto_now_add=True)
+    estado = models.CharField(
+        max_length=15, choices=ESTADOS_INVITACION, default="enviada"
+    )
 
     def es_valida(self):
-        return (
-            self.active and self.caduca > timezone.now() and self.usos < self.usos_max
-        )
+        return self.estado == "enviada" and self.caduca > timezone.now()
+
+    def unirse(self, usuario):
+        self.invitado = usuario
+        self.estado = "pendiente"
+        self.save()
+
+    def resolver(self, estado):
+        self.estado = estado
+        self.save()
+        if estado == "aceptada":
+            membresia, creada = Membresia.objects.get_or_create(
+                usuario=self.invitado,
+                gimnasio=self.gimnasio,
+                defaults={"rol": self.rol},
+            )
+            if not creada:
+                membresia.active = True
+                membresia.rol = self.rol
+                membresia.save()
 
     def __str__(self):
-        return f"{self.gimnasio} // ({self.rol} -> {self.codigo})"
+        return f"{self.gimnasio} -> {self.email} ({self.estado})"
 
 
 GRAVEDADES = (

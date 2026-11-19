@@ -1,6 +1,8 @@
 from datetime import timedelta
 
+from django.conf import settings
 from django.contrib.auth.models import User
+from django.core.mail import send_mail
 from django.utils import timezone
 from notificaciones.models import Notificacion
 from rest_framework.decorators import api_view, permission_classes
@@ -18,6 +20,10 @@ def gimnasios(request):
         membresias = Membresia.objects.filter(usuario=request.user, active=True)
         return Response(MembresiaSerializer(membresias, many=True).data)
     else:
+        if Membresia.objects.filter(
+            usuario=request.user, rol="propietario", gimnasio__estado="pendiente"
+        ).exists():
+            return Response({"error": "Ya tienes un gimnasio pendiente"}, status=400)
         gimnasio_srz = GimnasioSerializer(data=request.data)
         if not gimnasio_srz.is_valid():
             return Response(gimnasio_srz.errors, status=400)
@@ -49,39 +55,40 @@ def gimnasio(request, gimnasio_id):
         return Response(gimnasio_srz.data)
 
 
-@api_view(["GET", "POST"])
+@api_view(["PATCH", "DELETE"])
 @permission_classes([EsEntrenador])
-def invitaciones(request, gimnasio_id):
-    gimnasio = request.membresia.gimnasio
-
-    if request.method == "GET":
-        lista = Invitacion.objects.filter(gimnasio=gimnasio, active=True)
-        return Response(InvitacionSerializer(lista, many=True).data)
-
-    invitacion_srz = InvitacionSerializer(data=request.data)
-    if not invitacion_srz.is_valid():
-        return Response(invitacion_srz.errors, status=400)
-
-    if (
-        invitacion_srz.validated_data["rol"] != "alumno"
-        and request.membresia.rol != "propietario"
-    ):
-        return Response({"error": "Solo el propietario puede hacer eso"}, status=403)
-
-    invitacion_srz.save(gimnasio=gimnasio, creada_por=request.user)
-    return Response(invitacion_srz.data)
-
-
-@api_view(["DELETE"])
-@permission_classes([EsEntrenador])
-def anular_invitacion(request, invitacion_id, gimnasio_id):
+def invitacion(request, invitacion_id, gimnasio_id):
     invitacion = Invitacion.objects.filter(
-        id=invitacion_id, gimnasio_id=gimnasio_id
+        id=invitacion_id, gimnasio_id=gimnasio_id, estado__in=("enviada", "pendiente")
     ).first()
     if not invitacion:
         return Response({"error": "La invitacion no existe"}, status=404)
-    invitacion.active = False
-    invitacion.save()
+
+    if invitacion.rol != "alumno" and request.membresia.rol != "propietario":
+        return Response(
+            {"error": "Solo el propietario puede gestionar a los entrenadores"},
+            status=403,
+        )
+
+    if request.method == "DELETE":
+        invitacion.estado = "anulada"
+        invitacion.save()
+        return Response(status=204)
+
+    estado = request.data.get("estado")
+    if estado not in ("aceptada", "rechazada"):
+        return Response({"error": "Ese estado no existe"}, status=400)
+    if invitacion.estado != "pendiente":
+        return Response({"error": "Todavía no ha pulsado Unirse"}, status=400)
+
+    invitacion.resolver(estado)
+    aceptada = estado == "aceptada"
+    Notificacion.objects.create(
+        usuario=invitacion.invitado,
+        titulo=f"Invitación {estado}",
+        texto=f"{invitacion.gimnasio.nombre} ha {'aceptado' if aceptada else 'rechazado'} tu entrada",
+        enlace=f"/gimnasios/{gimnasio_id}" if aceptada else "/",
+    )
     return Response(status=204)
 
 
@@ -100,6 +107,7 @@ def ver_invitacion(request, codigo):
             "creador": creador.get_full_name() or creador.email,
             "rol": invitacion.rol,
             "active": invitacion.es_valida(),
+            "email": invitacion.email,
         },
         status=200,
     )
@@ -107,7 +115,7 @@ def ver_invitacion(request, codigo):
 
 # Mas adelante convertirlo en un metodo de Invitacion
 @api_view(["POST"])
-def aceptar_invitacion(request, codigo):
+def unirse(request, codigo):
     invitacion = Invitacion.objects.filter(codigo=codigo).first()
 
     if not invitacion or not invitacion.es_valida():
@@ -116,30 +124,26 @@ def aceptar_invitacion(request, codigo):
             status=400,
         )
 
-    membresia, creada = Membresia.objects.get_or_create(
-        usuario=request.user,
-        gimnasio=invitacion.gimnasio,
-        # Para que solo se haga con el create. No influye el get
-        defaults={"rol": invitacion.rol},
-    )
-
-    if not creada:
-        if membresia.active:
-            return Response({"error": "Ya perteneces a este gimansio"}, status=400)
-        membresia.active = True
-        membresia.rol = invitacion.rol
-        membresia.save()
-
-    invitacion.usos += 1
-    invitacion.save()
-    if membresia.rol == "alumno":
-        Notificacion.avisar_entrenadores(
-            invitacion.gimnasio_id,
-            "Alumno nuevo",
-            f"{request.user.get_full_name() or request.user.email} se ha unido",
-            f"/gimnasios/{invitacion.gimnasio_id}",
+    if request.user.email.lower() != invitacion.email:
+        return Response(
+            {
+                "error": f"Esta invitación es para {invitacion.email}. Entra con esa cuenta."
+            },
+            status=403,
         )
-    return Response(MembresiaSerializer(membresia).data, status=201)
+    if Membresia.objects.filter(
+        usuario=request.user, gimnasio=invitacion.gimnasio, active=True
+    ).exists():
+        return Response({"error": "Ya perteneces a este gimnasio"}, status=400)
+
+    invitacion.unirse(request.user)
+    Notificacion.avisar_entrenadores(
+        invitacion.gimnasio_id,
+        "Pendiente de aceptar",
+        f"{request.user.get_full_name() or request.user.email} quiere unirse como {invitacion.rol}",
+        f"/gimnasios/{invitacion.gimnasio_id}",
+    )
+    return Response({"mensaje": "Listo: ahora tu entrenador tiene que aceptarte"})
 
 
 @api_view(["GET"])
@@ -303,3 +307,51 @@ def datos_entrenador(request, gimnasio_id):
             ).count(),
         }
     )
+
+
+@api_view(["GET", "POST"])
+@permission_classes([EsEntrenador])
+def invitaciones(request, gimnasio_id):
+    gimnasio = request.membresia.gimnasio
+
+    if request.method == "GET":
+        lista = Invitacion.objects.filter(
+            gimnasio=gimnasio, estado__in=("enviada", "pendiente")
+        )
+        return Response(InvitacionSerializer(lista, many=True).data)
+
+    invitacion_srz = InvitacionSerializer(data=request.data)
+    if not invitacion_srz.is_valid():
+        return Response(invitacion_srz.errors, status=400)
+    datos = invitacion_srz.validated_data
+
+    if datos["rol"] != "alumno" and request.membresia.rol != "propietario":
+        return Response(
+            {"error": "Solo el propietario puede invitar entrenadores"}, status=403
+        )
+
+    email = datos["email"].lower()
+    if Membresia.objects.filter(
+        gimnasio=gimnasio, usuario__email__iexact=email, active=True
+    ).exists():
+        return Response({"error": "Esa persona ya es del gimnasio"}, status=400)
+
+    if Invitacion.objects.filter(
+        gimnasio=gimnasio, email__iexact=email, estado__in=("enviada", "pendiente")
+    ).exists():
+        return Response({"error": "Ya tienes una invitación sin responder"}, status=400)
+
+    invitacion = invitacion_srz.save(
+        gimnasio=gimnasio, creada_por=request.user, email=email
+    )
+    send_mail(
+        f"Te invitan a {gimnasio.nombre} en Kento",
+        f"{request.user.get_full_name() or request.user.email} te invita a "
+        f"{gimnasio.nombre} como {invitacion.rol}.\n\n"
+        f"Entra con este email y pulsa «Unirse»:\n"
+        f"{settings.FRONTEND_URL}/invitacion/{invitacion.codigo}\n\n"
+        "La invitación caduca en 7 días.",
+        None,
+        [email],
+    )
+    return Response(InvitacionSerializer(invitacion).data, status=201)

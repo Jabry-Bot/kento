@@ -8,7 +8,8 @@ from .models import *
 class GimnasioSerializer(serializers.ModelSerializer):
     class Meta:
         model = Gimnasio
-        fields = ["id", "nombre", "ciudad", "logo"]
+        fields = ["id", "nombre", "ciudad", "logo", "estado"]
+        read_only_fields = ["estado"]
 
 
 class MembresiaSerializer(serializers.ModelSerializer):
@@ -20,10 +21,12 @@ class MembresiaSerializer(serializers.ModelSerializer):
 
 
 class InvitacionSerializer(serializers.ModelSerializer):
+    invitado = UsuarioSerializer(read_only=True)
+
     class Meta:
         model = Invitacion
-        fields = ["id", "rol", "codigo", "caduca", "usos_max", "usos", "active"]
-        read_only_fields = ["codigo", "usos", "active"]
+        fields = ["id", "email", "rol", "estado", "caduca", "invitado"]
+        read_only_fields = ["estado", "caduca"]
 
 
 class MiembroSerializer(serializers.ModelSerializer):

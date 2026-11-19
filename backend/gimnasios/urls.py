@@ -8,15 +8,11 @@ urlpatterns = [
     path("<int:gimnasio_id>/invitaciones/", views.invitaciones, name="invitaciones"),
     path(
         "<int:gimnasio_id>/invitaciones/<int:invitacion_id>/",
-        views.anular_invitacion,
-        name="anular_invitacion",
+        views.invitacion,
+        name="invitacion",
     ),
     path("invitaciones/<uuid:codigo>/", views.ver_invitacion, name="ver_invitacion"),
-    path(
-        "invitaciones/<uuid:codigo>/aceptar/",
-        views.aceptar_invitacion,
-        name="aceptar_invitacion",
-    ),
+    path("invitaciones/<uuid:codigo>/unirse/", views.unirse, name="unirse"),
     path("<int:gimnasio_id>/miembros/", views.miembros, name="miembros"),
     path(
         "<int:gimnasio_id>/miembros/<int:membresia_id>/",

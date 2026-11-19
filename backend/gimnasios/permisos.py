@@ -8,7 +8,10 @@ def get_membresia(request, view):
         return None
     gimnasio_id = view.kwargs.get("gimnasio_id")
     return Membresia.objects.filter(
-        usuario=request.user, gimnasio_id=gimnasio_id, active=True
+        usuario=request.user,
+        gimnasio_id=gimnasio_id,
+        gimnasio__estado="activo",
+        active=True,
     ).first()
 
 
