@@ -1,3 +1,166 @@
-from django.shortcuts import render
+from django.db import IntegrityError
+from django.db.models import ProtectedError
+from django.shortcuts import get_object_or_404
+from gimnasios.permisos import EntrenadorEdita, EsEntrenador, EsMiembro
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.response import Response
 
-# Create your views here.
+from .models import *
+from .requisitos import TIPOS
+from .serializers import *
+
+
+def guardar(serializer, status=200, **extra):
+    if not serializer.is_valid():
+        return Response(serializer.errors, status=400)
+    try:
+        serializer.save(**extra)
+    except IntegrityError:
+        return Response({"error": "Ya existe uno igual"}, status=400)
+    return Response(serializer.data, status=status)
+
+
+def borrar(objeto):
+    try:
+        objeto.delete()
+    except ProtectedError:
+        return Response(
+            {"error": "No se puede borrar: hay alumnos o exámenes que lo usan"},
+            status=400,
+        )
+    return Response(status=204)
+
+
+@api_view(["GET"])
+@permission_classes([EsMiembro])
+def artes(request, gimnasio_id):
+    lista = ArteMarcial.objects.order_by("nombre")
+    return Response(ArteMarcialSerializer(lista, many=True).data)
+
+
+@api_view(["GET"])
+@permission_classes([EsMiembro])
+def tipos_requisito(request, gimnasio_id):
+    return Response(
+        [
+            {"tipo": tipo, "texto": requisito.texto, "parametros": requisito.parametros}
+            for tipo, requisito in TIPOS.items()
+        ]
+    )
+
+
+@api_view(["GET", "POST"])
+@permission_classes([EntrenadorEdita])
+def disciplinas(request, gimnasio_id):
+    if request.method == "GET":
+        lista = Disciplina.objects.filter(gimnasio_id=gimnasio_id).order_by("nombre")
+        return Response(DisciplinaSerializer(lista, many=True).data)
+
+    return guardar(
+        DisciplinaSerializer(data=request.data), 201, gimnasio_id=gimnasio_id
+    )
+
+
+@api_view(["GET", "PATCH", "DELETE"])
+@permission_classes([EntrenadorEdita])
+def disciplina(request, gimnasio_id, disciplina_id):
+    disciplina = get_object_or_404(
+        Disciplina, id=disciplina_id, gimnasio_id=gimnasio_id
+    )
+
+    if request.method == "GET":
+        return Response(TemarioSerializer(disciplina).data)
+    if request.method == "DELETE":
+        return borrar(disciplina)
+    return guardar(DisciplinaSerializer(disciplina, data=request.data, partial=True))
+
+
+@api_view(["POST"])
+@permission_classes([EsEntrenador])
+def crear_bloque(request, gimnasio_id, disciplina_id):
+    disciplina = get_object_or_404(
+        Disciplina, id=disciplina_id, gimnasio_id=gimnasio_id
+    )
+    return guardar(BloqueSerializer(data=request.data), 201, disciplina=disciplina)
+
+
+@api_view(["PATCH", "DELETE"])
+@permission_classes([EsEntrenador])
+def bloque(request, gimnasio_id, bloque_id):
+    bloque = get_object_or_404(
+        Bloque, id=bloque_id, disciplina__gimnasio_id=gimnasio_id
+    )
+
+    if request.method == "DELETE":
+        return borrar(bloque)
+    return guardar(BloqueSerializer(bloque, data=request.data, partial=True))
+
+
+@api_view(["POST"])
+@permission_classes([EsEntrenador])
+def crear_grado(request, gimnasio_id, disciplina_id):
+    disciplina = get_object_or_404(
+        Disciplina, id=disciplina_id, gimnasio_id=gimnasio_id
+    )
+    grado_srz = GradoSerializer(data=request.data, context={"disciplina": disciplina})
+    return guardar(grado_srz, 201, disciplina=disciplina)
+
+
+@api_view(["PATCH", "DELETE"])
+@permission_classes([EsEntrenador])
+def grado(request, gimnasio_id, grado_id):
+    grado = get_object_or_404(Grado, id=grado_id, disciplina__gimnasio_id=gimnasio_id)
+    if request.method == "DELETE":
+        return borrar(grado)
+
+    grado_srz = GradoSerializer(
+        grado, data=request.data, partial=True, context={"disciplina": grado.disciplina}
+    )
+    return guardar(grado_srz)
+
+
+@api_view(["POST"])
+@permission_classes([EsEntrenador])
+def crear_requisito(request, gimnasio_id, grado_id):
+    grado = get_object_or_404(Grado, id=grado_id, disciplina__gimnasio_id=gimnasio_id)
+    return guardar(RequisitoSerializer(data=request.data), 201, grado=grado)
+
+
+@api_view(["PATCH", "DELETE"])
+@permission_classes([EsEntrenador])
+def requisito(request, gimnasio_id, requisito_id):
+    requisito = get_object_or_404(
+        Requisito, id=requisito_id, grado__disciplina__gimnasio_id=gimnasio_id
+    )
+
+    if request.method == "DELETE":
+        return borrar(requisito)
+    return guardar(RequisitoSerializer(requisito, data=request.data))
+
+
+@api_view(["POST"])
+@permission_classes([EsEntrenador])
+def crear_objetivo(request, gimnasio_id, grado_id):
+    grado = get_object_or_404(Grado, id=grado_id, disciplina__gimnasio_id=gimnasio_id)
+    objetivo_srz = ObjetivoSerializer(
+        data=request.data, context={"disciplina": grado.disciplina}
+    )
+    return guardar(objetivo_srz, 201, grado=grado)
+
+
+@api_view(["PATCH", "DELETE"])
+@permission_classes([EsEntrenador])
+def objetivo(request, gimnasio_id, objetivo_id):
+    objetivo = get_object_or_404(
+        Objetivo, id=objetivo_id, grado__disciplina__gimnasio_id=gimnasio_id
+    )
+
+    if request.method == "DELETE":
+        return borrar(objetivo)
+    objetivo_srz = ObjetivoSerializer(
+        objetivo,
+        data=request.data,
+        partial=True,
+        context={"disciplina": objetivo.grado.disciplina},
+    )
+    return guardar(objetivo_srz)

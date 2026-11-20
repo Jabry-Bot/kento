@@ -1,4 +1,4 @@
-from rest_framework.permissions import BasePermission
+from rest_framework.permissions import SAFE_METHODS, BasePermission
 
 from .models import Membresia
 
@@ -37,3 +37,12 @@ class EsEntrenador(EsMiembro):
 class EsPropietario(EsMiembro):
     message = "Solo el propietario puede hacer esto"
     roles = ("propietario",)
+
+
+class EntrenadorEdita(EsMiembro):
+    message = "Solo los entrenadores pueden cambiar esto"
+
+    def has_permission(self, request, view):
+        if not super().has_permission(request, view):
+            return False
+        return request.method in SAFE_METHODS or request.membresia.rol != "alumno"
