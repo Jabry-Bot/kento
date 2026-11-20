@@ -2,16 +2,13 @@ import { useEffect, useState } from 'react'
 import { acceder, primerError } from '../api/cliente'
 import { useForm } from '../hooks/useForm'
 
-export const Invitaciones = ({ gimnasioId, rol }) => {
+export const Invitaciones = ({ gimnasioId, roles }) => {
   const [invitaciones, setInvitaciones] = useState([])
   const [error, setError] = useState(null)
-  const {
-    email,
-    rol: rolInvitado,
-    formState,
-    onInputChange,
-    onResetForm,
-  } = useForm({ email: '', rol: 'alumno' })
+  const { email, rol, formState, onInputChange, onResetForm } = useForm({
+    email: '',
+    rol: roles[0],
+  })
   const ruta = `/api/gimnasios/${gimnasioId}/invitaciones/`
 
   useEffect(() => {
@@ -50,8 +47,9 @@ export const Invitaciones = ({ gimnasioId, rol }) => {
     setInvitaciones(invitaciones.filter((i) => i.id !== invitacion.id))
   }
 
-  const pendientes = invitaciones.filter((i) => i.estado === 'pendiente')
-  const enviadas = invitaciones.filter((i) => i.estado === 'enviada')
+  const visibles = invitaciones.filter((i) => roles.includes(i.rol))
+  const pendientes = visibles.filter((i) => i.estado === 'pendiente')
+  const enviadas = visibles.filter((i) => i.estado === 'enviada')
 
   return (
     <section className="flex w-full max-w-sm flex-col gap-3">
@@ -68,16 +66,20 @@ export const Invitaciones = ({ gimnasioId, rol }) => {
           className="rounded border border-borde bg-superficie px-3 py-2"
         />
         <div className="flex gap-2">
-          <select
-            name="rol"
-            value={rolInvitado}
-            onChange={onInputChange}
-            className="flex-1 rounded border border-borde bg-superficie px-3 py-2"
-          >
-            <option value="alumno">Alumno</option>
-            {rol === 'propietario' && <option value="entrenador">Entrenador</option>}
-            {rol === 'propietario' && <option value="propietario">Propietario</option>}
-          </select>
+          {roles.length > 1 && (
+            <select
+              name="rol"
+              value={rol}
+              onChange={onInputChange}
+              className="flex-1 rounded border border-borde bg-superficie px-3 py-2"
+            >
+              {roles.map((r) => (
+                <option key={r} value={r}>
+                  {r}
+                </option>
+              ))}
+            </select>
+          )}
           <button className="rounded bg-primario px-4 py-2 text-white">Enviar</button>
         </div>
       </form>

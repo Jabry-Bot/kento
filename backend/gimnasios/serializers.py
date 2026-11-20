@@ -11,6 +11,11 @@ class GimnasioSerializer(serializers.ModelSerializer):
         fields = ["id", "nombre", "ciudad", "logo", "estado"]
         read_only_fields = ["estado"]
 
+    def validate_logo(self, logo):
+        if logo.size > 10 * 1024 * 1024:
+            raise serializers.ValidationError("El logo no puede pasar de 10 MB")
+        return logo
+
 
 class MembresiaSerializer(serializers.ModelSerializer):
     gimnasio = GimnasioSerializer(read_only=True)

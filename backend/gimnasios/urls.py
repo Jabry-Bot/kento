@@ -29,4 +29,6 @@ urlpatterns = [
     ),
     path("<int:gimnasio_id>/avisos/", views.enviar_aviso, name="enviar_aviso"),
     path("<int:gimnasio_id>/datos/", views.datos_entrenador, name="datos_entrenador"),
+    path("<int:gimnasio_id>/gestion/", views.editar_gimnasio, name="editar_gimnasio"),
+    path("<int:gimnasio_id>/equipo/", views.equipo, name="equipo"),
 ]

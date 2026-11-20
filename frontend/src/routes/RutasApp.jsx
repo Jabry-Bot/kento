@@ -11,6 +11,7 @@ import { Registro } from '../pages/Registro'
 import { Verificar } from '../pages/Verificar'
 import { NuevaContrasena } from '../pages/NuevaContrasena'
 import { MarcoApp } from '../components/MarcoApp'
+import { Gestion } from '../pages/Gestion'
 
 export const RutasApp = () => {
   return (
@@ -24,6 +25,7 @@ export const RutasApp = () => {
       <Route element={<ProtectedRoute />}>
         <Route element={<MarcoApp />}>
           <Route path="/" element={<Inicio />} />
+          <Route path="/gimnasios/:gimnasioId/gestion" element={<Gestion />} />
           <Route path="/gimnasios/:gimnasioId" element={<Gimnasio />} />
           <Route path="/perfil" element={<Perfil />} />
         </Route>

@@ -34,25 +34,25 @@ def gimnasios(request):
         return Response(gimnasio_srz.data, status=201)
 
 
-@api_view(["GET", "PATCH"])
+@api_view(["GET"])
 @permission_classes([EsMiembro])
 def gimnasio(request, gimnasio_id):
+    datos = GimnasioSerializer(request.membresia.gimnasio).data
+    return Response({**datos, "rol": request.membresia.rol})
+
+
+@api_view(["PATCH"])
+@permission_classes([EsPropietario])
+def editar_gimnasio(request, gimnasio_id):
     gimnasio = request.membresia.gimnasio
+    gimnasio_srz = GimnasioSerializer(gimnasio, data=request.data, partial=True)
+    if not gimnasio_srz.is_valid():
+        return Response(gimnasio_srz.errors, status=400)
+    if "logo" in request.data and gimnasio.logo:
+        gimnasio.logo.delete(save=False)
 
-    if request.method == "GET":
-        return Response(GimnasioSerializer(gimnasio).data)
-    else:
-        if request.membresia.rol != "propietario":
-            return Response(
-                {"error": "solo el propietario puede realizar cambios"}, status=403
-            )
-        gimnasio_srz = GimnasioSerializer(gimnasio, data=request.data, partial=True)
-
-        if not gimnasio_srz.is_valid():
-            return Response(gimnasio_srz.errors, status=400)
-
-        gimnasio_srz.save()
-        return Response(gimnasio_srz.data)
+    gimnasio_srz.save()
+    return Response(gimnasio_srz.data)
 
 
 @api_view(["PATCH", "DELETE"])
@@ -150,8 +150,19 @@ def unirse(request, codigo):
 @permission_classes([EsEntrenador])
 def miembros(request, gimnasio_id):
     membresias = Membresia.objects.filter(
-        gimnasio_id=gimnasio_id, active=True
-    ).order_by("rol")
+        gimnasio_id=gimnasio_id, rol="alumno", active=True
+    )
+    return Response(MiembroSerializer(membresias, many=True).data)
+
+
+@api_view(["GET"])
+@permission_classes([EsPropietario])
+def equipo(request, gimnasio_id):
+    membresias = (
+        Membresia.objects.filter(gimnasio_id=gimnasio_id, active=True)
+        .exclude(rol="alumno")
+        .order_by("rol")
+    )
     return Response(MiembroSerializer(membresias, many=True).data)
 
 
@@ -318,6 +329,8 @@ def invitaciones(request, gimnasio_id):
         lista = Invitacion.objects.filter(
             gimnasio=gimnasio, estado__in=("enviada", "pendiente")
         )
+        if request.membresia.rol != "propietario":
+            lista = lista.filter(rol="alumno")
         return Response(InvitacionSerializer(lista, many=True).data)
 
     invitacion_srz = InvitacionSerializer(data=request.data)
