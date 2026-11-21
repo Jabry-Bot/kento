@@ -50,6 +50,11 @@ export const Gimnasio = () => {
           Gestión del gimnasio
         </Link>
       )}
+      {esEntrenador && (
+        <Link to={`/gimnasios/${gimnasioId}/temario`} className="text-primario underline">
+          Temario
+        </Link>
+      )}
 
       {esEntrenador && <Panel gimnasioId={gimnasioId} />}
       {esEntrenador && <EnviarAviso gimnasioId={gimnasioId} />}

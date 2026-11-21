@@ -12,6 +12,7 @@ import { Verificar } from '../pages/Verificar'
 import { NuevaContrasena } from '../pages/NuevaContrasena'
 import { MarcoApp } from '../components/MarcoApp'
 import { Gestion } from '../pages/Gestion'
+import { Temario } from '../pages/Temario'
 
 export const RutasApp = () => {
   return (
@@ -26,6 +27,7 @@ export const RutasApp = () => {
         <Route element={<MarcoApp />}>
           <Route path="/" element={<Inicio />} />
           <Route path="/gimnasios/:gimnasioId/gestion" element={<Gestion />} />
+          <Route path="/gimnasios/:gimnasioId/temario" element={<Temario />} />
           <Route path="/gimnasios/:gimnasioId" element={<Gimnasio />} />
           <Route path="/perfil" element={<Perfil />} />
         </Route>
