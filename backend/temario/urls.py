@@ -27,4 +27,9 @@ urlpatterns = [
     ),
     path("requisitos/<int:requisito_id>/", views.requisito, name="requisito"),
     path("objetivos/<int:objetivo_id>/", views.objetivo, name="objetivo"),
+    path(
+        "disciplinas/<int:disciplina_id>/alumnos/",
+        views.alumnos_disciplina,
+        name="alumnos_disciplina",
+    ),
 ]

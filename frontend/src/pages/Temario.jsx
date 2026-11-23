@@ -102,7 +102,13 @@ export const Temario = () => {
       </form>
 
       {elegida && (
-        <Disciplina key={elegida} ruta={ruta} disciplinaId={elegida} alBorrar={alBorrar} />
+        <Disciplina
+          key={elegida}
+          gimnasioId={gimnasioId}
+          ruta={ruta}
+          disciplinaId={elegida}
+          alBorrar={alBorrar}
+        />
       )}
     </>
   )

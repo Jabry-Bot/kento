@@ -1,5 +1,6 @@
 from django.core.exceptions import ValidationError
 from rest_framework import serializers
+from cuentas.serializers import UsuarioSerializer
 
 from .models import *
 from .requisitos import TIPOS
@@ -94,3 +95,16 @@ class TemarioSerializer(serializers.ModelSerializer):
     class Meta:
         model = Disciplina
         fields = ["id", "nombre", "arte", "arte_nombre", "bloques", "grados"]
+
+
+class DisciplinaAlumnoSerializer(serializers.ModelSerializer):
+    usuario = UsuarioSerializer(read_only=True)
+    grado = serializers.SerializerMethodField()
+
+    class Meta:
+        model = DisciplinaAlumno
+        fields = ["id", "usuario", "grado", "fecha_alta"]
+
+    def get_grado(self, obj):
+        grado = obj.grado_actual()
+        return {"id": grado.id, "nombre": grado.nombre, "color": grado.color}

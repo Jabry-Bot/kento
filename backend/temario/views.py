@@ -1,6 +1,7 @@
 from django.db import IntegrityError
 from django.db.models import ProtectedError
 from django.shortcuts import get_object_or_404
+from gimnasios.models import Membresia
 from gimnasios.permisos import EntrenadorEdita, EsEntrenador, EsMiembro
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
@@ -164,3 +165,40 @@ def objetivo(request, gimnasio_id, objetivo_id):
         context={"disciplina": objetivo.grado.disciplina},
     )
     return guardar(objetivo_srz)
+
+
+@api_view(["GET", "POST"])
+@permission_classes([EsEntrenador])
+def alumnos_disciplina(request, gimnasio_id, disciplina_id):
+    disciplina = get_object_or_404(
+        Disciplina, id=disciplina_id, gimnasio_id=gimnasio_id
+    )
+
+    if request.method == "GET":
+        lista = disciplina.alumnos.filter(active=True).select_related("usuario")
+        return Response(DisciplinaAlumnoSerializer(lista, many=True).data)
+
+    alumno = get_object_or_404(
+        Membresia,
+        gimnasio_id=gimnasio_id,
+        usuario_id=request.data.get("usuario"),
+        rol="alumno",
+        active=True,
+    ).usuario
+    grado = get_object_or_404(
+        Grado, id=request.data.get("grado"), disciplina=disciplina
+    )
+    if grado.subgrados.exists():
+        return Response({"error": "Esto es una agrupacion de grados"}, status=400)
+
+    inscripcion = DisciplinaAlumno.objects.filter(
+        usuario=alumno, disciplina=disciplina
+    ).first()
+    if inscripcion and inscripcion.active:
+        return Response({"error": "Ya pertenece a esta disciplina"}, status=400)
+    elif inscripcion:
+        inscripcion.active = True
+        inscripcion.save()
+    else:
+        inscripcion = DisciplinaAlumno.apuntar(alumno, disciplina, grado)
+    return Response(DisciplinaAlumnoSerializer(inscripcion).data, status=201)

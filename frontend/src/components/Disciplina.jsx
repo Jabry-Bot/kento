@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react'
 import { acceder, primerError } from '../api/cliente'
 import { useForm } from '../hooks/useForm'
 import { Grado } from './Grado'
+import { AlumnosDisciplina } from './AlumnosDisciplina'
 
-export const Disciplina = ({ ruta, disciplinaId, alBorrar }) => {
+export const Disciplina = ({ ruta, gimnasioId, disciplinaId, alBorrar }) => {
   const [disciplina, setDisciplina] = useState(null)
   const [tipos, setTipos] = useState([])
   const [version, setVersion] = useState(0)
@@ -185,6 +186,12 @@ export const Disciplina = ({ ruta, disciplinaId, alBorrar }) => {
           <button className="rounded bg-primario px-4 py-2 text-white">Añadir</button>
         </div>
       </form>
+      <AlumnosDisciplina
+        gimnasioId={gimnasioId}
+        ruta={ruta}
+        disciplinaId={disciplinaId}
+        grados={disciplina.grados}
+      />
     </section>
   )
 }
