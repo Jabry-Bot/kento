@@ -368,3 +368,52 @@ def invitaciones(request, gimnasio_id):
         [email],
     )
     return Response(InvitacionSerializer(invitacion).data, status=201)
+
+
+@api_view(["GET", "POST"])
+@permission_classes([EsEntrenador])
+def salas(request, gimnasio_id):
+    if request.method == "GET":
+        lista = Sala.objects.filter(gimnasio_id=gimnasio_id).order_by("nombre")
+        return Response(SalaSerializer(lista, many=True).data)
+
+    if request.membresia.rol != "propietario":
+        return Response({"error": "Solo el propietario puede crear salas"}, status=403)
+
+    sala_srz = SalaSerializer(data=request.data)
+    if not sala_srz.is_valid():
+        return Response(sala_srz.errors, status=400)
+    if Sala.objects.filter(
+        gimnasio_id=gimnasio_id, nombre__iexact=sala_srz.validated_data["nombre"]
+    ).exists():
+        return Response({"error": "Ya existe esta sala"}, status=400)
+
+    sala_srz.save(gimnasio_id=gimnasio_id)
+    return Response(sala_srz.data, status=201)
+
+
+@api_view(["PATCH", "DELETE"])
+@permission_classes([EsPropietario])
+def sala(request, gimnasio_id, sala_id):
+    sala = Sala.objects.filter(id=sala_id, gimnasio_id=gimnasio_id).first()
+    if not sala:
+        return Response({"error": "Esta sala no existe"}, status=404)
+
+    if request.method == "DELETE":
+        sala.delete()
+        return Response(status=204)
+
+    sala_srz = SalaSerializer(sala, data=request.data, partial=True)
+    if not sala_srz.is_valid():
+        return Response(sala_srz.errors, status=400)
+    if (
+        Sala.objects.filter(
+            gimnasio_id=gimnasio_id,
+            nombre__iexact=sala_srz.validated_data.get("nombre"),
+        )
+        .exclude(id=sala.id)
+        .exists()
+    ):
+        return Response({"error": "Ya existe una sala con ese nombre"}, status=400)
+    sala_srz.save()
+    return Response(sala_srz.data)

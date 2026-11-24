@@ -143,3 +143,16 @@ class Amonestacion(models.Model):
 
     def __str__(self):
         return f"{self.alumno} - {self.gravedad} ({self.fecha})"
+
+
+class Sala(models.Model):
+    gimnasio = models.ForeignKey(
+        Gimnasio, on_delete=models.CASCADE, related_name="salas"
+    )
+    nombre = models.CharField(max_length=100)
+
+    class Meta:
+        unique_together = ("gimnasio", "nombre")
+
+    def __str__(self):
+        return f"{self.gimansio} - {self.nombre}"

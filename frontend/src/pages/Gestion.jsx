@@ -4,6 +4,7 @@ import { acceder } from '../api/cliente'
 import { EditarGimnasio } from '../components/EditarGimnasio'
 import { Invitaciones } from '../components/Invitaciones'
 import { Miembros } from '../components/Miembros'
+import { Salas } from '../components/Salas'
 
 export const Gestion = () => {
   const { gimnasioId } = useParams()
@@ -30,6 +31,7 @@ export const Gestion = () => {
       <h1 className="text-2xl font-bold text-tinta">Gestión de {gimnasio.nombre}</h1>
 
       <EditarGimnasio gimnasio={gimnasio} alGuardar={setGimnasio} />
+      <Salas gimnasioId={gimnasioId} />
       <Miembros gimnasioId={gimnasioId} equipo />
       <Invitaciones gimnasioId={gimnasioId} roles={['entrenador', 'propietario']} />
     </>
