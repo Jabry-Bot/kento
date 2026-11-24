@@ -1,3 +1,101 @@
-from django.db import models
+import secrets
 
-# Create your models here.
+from django.contrib.auth.models import User
+from django.db import models
+from gimnasios.models import Sala
+from temario.models import Disciplina
+
+DIAS_SEMANA = (
+    (0, "Lunes"),
+    (1, "Martes"),
+    (2, "Miércoles"),
+    (3, "Jueves"),
+    (4, "Viernes"),
+    (5, "Sábado"),
+    (6, "Domingo"),
+)
+
+METODOS_ASISTENCIA = (
+    ("qr", "QR"),
+    ("manual", "A mano"),
+)
+
+
+def generar_secreto():
+    return secrets.token_hex(16)
+
+
+class Horario(models.Model):
+    disciplina = models.ForeignKey(
+        Disciplina, on_delete=models.CASCADE, related_name="horarios"
+    )
+    sala = models.ForeignKey(
+        Sala, on_delete=models.SET_NULL, null=True, blank=True, related_name="horarios"
+    )
+    entrenador = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True, related_name="horarios"
+    )
+    dia_semana = models.PositiveSmallIntegerField(choices=DIAS_SEMANA)
+    hora_inicio = models.TimeField()
+    hora_fin = models.TimeField()
+    grupo = models.CharField(max_length=100, blank=True)
+    desde = models.DateField()
+    hasta = models.DateField()
+
+    class Meta:
+        ordering = ["dia_semana", "hora_inicio"]
+
+    def __str__(self):
+        return f"{self.disciplina} - {self.get_dia_semana_display()} {self.hora_inicio:%H:%M}"
+
+
+class Clase(models.Model):
+    disciplina = models.ForeignKey(
+        Disciplina, on_delete=models.CASCADE, related_name="clases"
+    )
+    horario = models.ForeignKey(
+        Horario, on_delete=models.SET_NULL, null=True, blank=True, related_name="clases"
+    )
+    sala = models.ForeignKey(
+        Sala, on_delete=models.SET_NULL, null=True, blank=True, related_name="clases"
+    )
+    entrenador = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True, related_name="clases"
+    )
+    fecha = models.DateField()
+    hora_inicio = models.TimeField()
+    hora_fin = models.TimeField()
+    grupo = models.CharField(max_length=100, blank=True)
+    cancelada = models.BooleanField(default=False)
+    secreto = models.CharField(max_length=32, default=generar_secreto, editable=False)
+
+    class Meta:
+        ordering = ["fecha", "hora_inicio"]
+        indexes = [models.Index(fields=["disciplina", "fecha"])]
+
+    def __str__(self):
+        return f"{self.disciplina} {self.fecha:%d/%m/%Y} {self.hora_inicio:%H:%M}"
+
+
+class Asistencia(models.Model):
+    clase = models.ForeignKey(
+        Clase, on_delete=models.CASCADE, related_name="asistencias"
+    )
+    usuario = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="asistencias"
+    )
+    fecha_hora = models.DateTimeField(auto_now_add=True)
+    metodo = models.CharField(max_length=10, choices=METODOS_ASISTENCIA, default="qr")
+    marcada_por = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="asistencias_marcadas",
+    )
+
+    class Meta:
+        unique_together = ("clase", "usuario")
+
+    def __str__(self):
+        return f"{self.usuario} - {self.clase}"

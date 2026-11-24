@@ -128,7 +128,7 @@ class Requisito(models.Model):
 class Objetivo(models.Model):
     grado = models.ForeignKey(Grado, on_delete=models.CASCADE, related_name="objetivos")
     bloque = models.ForeignKey(
-        Bloque, on_delete=models.CASCADE, related_name="objetivos"
+        Bloque, on_delete=models.PROTECT, related_name="objetivos"
     )
     titulo = models.CharField(max_length=150)
     descripcion = models.TextField(blank=True)
@@ -227,10 +227,30 @@ class Progreso(models.Model):
         return f"{self.usuario} - {self.objetivo}: {self.estado}"
 
 
+class ConvocatoriaExamen(models.Model):
+    disciplina = models.ForeignKey(
+        Disciplina, on_delete=models.CASCADE, related_name="convocatorias"
+    )
+    fecha = models.DateTimeField()
+    lugar = models.CharField(max_length=150, blank=True)
+    creada_por = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, related_name="convocatorias_creadas"
+    )
+
+    class Meta:
+        ordering = ["-fecha"]
+
+    def __str__(self):
+        return f"{self.disciplina} ({self.fecha:%d/%m/%Y})"
+
+
 class Examen(models.Model):
+    convocatoria = models.ForeignKey(
+        ConvocatoriaExamen, on_delete=models.CASCADE, related_name="examenes"
+    )
     usuario = models.ForeignKey(User, on_delete=models.CASCADE, related_name="examenes")
     grado = models.ForeignKey(Grado, on_delete=models.CASCADE, related_name="examenes")
-    fecha = models.DateField(auto_now_add=True)
+    confirmado = models.BooleanField(default=False)
     evaluador = models.ForeignKey(
         User,
         on_delete=models.SET_NULL,
@@ -239,8 +259,11 @@ class Examen(models.Model):
         related_name="examenes_evaluados",
     )
 
+    class Meta:
+        unique_together = ("convocatoria", "usuario")
+
     def __str__(self):
-        return f"{self.usuario} - {self.grado} ({self.fecha})"
+        return f"{self.usuario} - {self.grado} ({self.convocatoria.fecha:%d/%m/%Y})"
 
 
 class ResultadoBloque(models.Model):

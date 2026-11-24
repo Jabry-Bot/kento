@@ -2,6 +2,7 @@ import uuid
 from datetime import timedelta
 
 from django.contrib.auth.models import User
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 
@@ -155,4 +156,60 @@ class Sala(models.Model):
         unique_together = ("gimnasio", "nombre")
 
     def __str__(self):
-        return f"{self.gimansio} - {self.nombre}"
+        return f"{self.gimnasio} - {self.nombre}"
+
+
+RIESGOS = (
+    ("bajo", "Bajo"),
+    ("medio", "Medio"),
+    ("alto", "Alto"),
+)
+
+MOTIVOS = (
+    ("ausencia", "Dias sin venir"),
+    ("asistencia_baja", "Asistencia en decadencia"),
+    ("estancamiento", "Estancamiento de objetivos"),
+    ("amonestaciones", "Amonestaciones recientes"),
+    ("examen_proximo", "Examen cercano"),
+    ("retomando", "Volviendo tras una ausencia"),
+)
+
+
+class Atencion(models.Model):
+    gimnasio = models.ForeignKey(
+        Gimnasio, on_delete=models.CASCADE, related_name="atenciones"
+    )
+    alumno = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="atenciones"
+    )
+    entrenador = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, related_name="atenciones_puestas"
+    )
+
+    nota = models.TextField(blank=True)
+    fecha = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-fecha"]
+
+    def __str__(self):
+        return f"{self.alumno} vigilancia puesta: {self.fecha}"
+
+
+class RiesgoAlumno(models.Model):
+    membresia = models.OneToOneField(
+        Membresia, on_delete=models.CASCADE, related_name="riesgo"
+    )
+    puntuacion = models.PositiveIntegerField(default=0)
+    nivel = models.CharField(max_length=10, choices=RIESGOS, default="bajo")
+    motivos = models.JSONField(default=dict, blank=True)
+    fecha_calculo = models.DateTimeField(auto_now=True)
+
+    def clean(self):
+        validos = dict(MOTIVOS)
+        for motivo in self.motivos:
+            if motivo not in validos:
+                raise ValidationError(f"Motivo de riego no valido: {motivo}")
+
+    def __str__(self):
+        return f"{self.membresia.usuario} - {self.nivel}"
