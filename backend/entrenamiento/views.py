@@ -1,8 +1,9 @@
 from datetime import date, timedelta
 
+from cuentas.serializers import UsuarioSerializer
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
-from gimnasios.permisos import EntrenadorEdita, EsEntrenador
+from gimnasios.permisos import EntrenadorEdita, EsEntrenador, EsMiembro
 from notificaciones.models import Notificacion
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
@@ -101,3 +102,61 @@ def cancelar_clase(request, gimnasio_id, clase_id):
         for alumno in alumnos
     )
     return Response(ClaseSerializer(clase).data)
+
+
+@api_view(["GET"])
+@permission_classes([EsEntrenador])
+def qr_clase(request, gimnasio_id, clase_id):
+    clase = get_object_or_404(Clase, id=clase_id, disciplina__gimnasio_id=gimnasio_id)
+    if not clase.abierta():
+        return Response({"error": "La clase no está abierta"}, status=400)
+    return Response({"codigo": clase.codigo_qr()})
+
+
+@api_view(["POST"])
+@permission_classes([EsMiembro])
+def fichar(request, gimnasio_id, clase_id):
+    clase = get_object_or_404(Clase, id=clase_id, disciplina__gimnasio_id=gimnasio_id)
+    if not clase.abierta():
+        return Response({"error": "La clase no está abierta"}, status=400)
+    if not clase.disciplina.alumnos.filter(usuario=request.user, active=True).exists():
+        return Response({"error": "No estás apuntado a esta disciplina"}, status=403)
+    if request.data.get("codigo") != clase.codigo_qr():
+        return Response(
+            {"error": "El código ha caducado, vuelve a escanear"}, status=400
+        )
+
+    Asistencia.objects.get_or_create(clase=clase, usuario=request.user)
+    return Response({"mensaje": "Asistencia registrada"}, status=201)
+
+
+@api_view(["GET"])
+@permission_classes([EsEntrenador])
+def asistencias(request, gimnasio_id, clase_id):
+    clase = get_object_or_404(Clase, id=clase_id, disciplina__gimnasio_id=gimnasio_id)
+    alumnos = clase.disciplina.alumnos.filter(active=True).select_related("usuario")
+
+    lista = []
+    for a in alumnos:
+        datos = UsuarioSerializer(a.usuario).data
+        datos["asistio"] = clase.asistencias.filter(usuario=a.usuario).exists()
+        lista.append(datos)
+    return Response(lista)
+
+
+@api_view(["POST", "DELETE"])
+@permission_classes([EsEntrenador])
+def asistencia(request, gimnasio_id, clase_id, usuario_id):
+    clase = get_object_or_404(Clase, id=clase_id, disciplina__gimnasio_id=gimnasio_id)
+    if request.method == "DELETE":
+        clase.asistencias.filter(usuario_id=usuario_id).delete()
+        return Response(status=204)
+
+    if not clase.disciplina.alumnos.filter(usuario_id=usuario_id, active=True).exists():
+        return Response({"error": "No es alumno de esta disciplina"}, status=400)
+    Asistencia.objects.get_or_create(
+        clase=clase,
+        usuario_id=usuario_id,
+        defaults={"metodo": "manual", "marcada_por": request.user},
+    )
+    return Response(status=201)

@@ -1,10 +1,12 @@
+import hashlib
 import secrets
+from datetime import datetime, timedelta
 
 from django.contrib.auth.models import User
 from django.db import models
+from django.utils import timezone
 from gimnasios.models import Sala
 from temario.models import Disciplina
-from datetime import timedelta
 
 DIAS_SEMANA = (
     (0, "Lunes"),
@@ -92,6 +94,16 @@ class Clase(models.Model):
     class Meta:
         ordering = ["fecha", "hora_inicio"]
         indexes = [models.Index(fields=["disciplina", "fecha"])]
+
+    def abierta(self):
+        ahora = timezone.localtime().replace(tzinfo=None)
+        inicio = datetime.combine(self.fecha, self.hora_inicio) - timedelta(minutes=15)
+        fin = datetime.combine(self.fecha, self.hora_fin)
+        return not self.cancelada and inicio <= ahora <= fin
+
+    def codigo_qr(self):
+        minuto = timezone.now().strftime("%Y%m%d%H%M")
+        return hashlib.sha256(f"{self.secreto}{minuto}".encode()).hexdigest()[:8]
 
     def __str__(self):
         return f"{self.disciplina} {self.fecha:%d/%m/%Y} {self.hora_inicio:%H:%M}"
