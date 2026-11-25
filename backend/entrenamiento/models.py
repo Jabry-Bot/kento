@@ -4,6 +4,7 @@ from django.contrib.auth.models import User
 from django.db import models
 from gimnasios.models import Sala
 from temario.models import Disciplina
+from datetime import timedelta
 
 DIAS_SEMANA = (
     (0, "Lunes"),
@@ -47,6 +48,25 @@ class Horario(models.Model):
 
     def __str__(self):
         return f"{self.disciplina} - {self.get_dia_semana_display()} {self.hora_inicio:%H:%M}"
+
+    def generar_clases(self, inicio):
+        dia = inicio + timedelta(days=(self.dia_semana - inicio.weekday()) % 7)
+        clases = []
+        while dia <= self.hasta:
+            clases.append(
+                Clase(
+                    disciplina=self.disciplina,
+                    horario=self,
+                    sala=self.sala,
+                    entrenador=self.entrenador,
+                    fecha=dia,
+                    hora_inicio=self.hora_inicio,
+                    hora_fin=self.hora_fin,
+                    grupo=self.grupo,
+                )
+            )
+            dia += timedelta(days=7)
+        Clase.objects.bulk_create(clases)
 
 
 class Clase(models.Model):

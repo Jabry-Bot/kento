@@ -31,4 +31,7 @@ urlpatterns = [
     path("api/gimnasios/", include("gimnasios.urls")),
     path("api/notificaciones/", include("notificaciones.urls")),
     path("api/gimnasios/<int:gimnasio_id>/temario/", include("temario.urls")),
+    path(
+        "api/gimnasios/<int:gimnasio_id>/entrenamiento/", include("entrenamiento.urls")
+    ),
 ]
