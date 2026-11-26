@@ -13,6 +13,9 @@ import { NuevaContrasena } from '../pages/NuevaContrasena'
 import { MarcoApp } from '../components/MarcoApp'
 import { Gestion } from '../pages/Gestion'
 import { Temario } from '../pages/Temario'
+import { Horario } from '../pages/Horario'
+import { Clase } from '../pages/Clase'
+import { Fichar } from '../pages/Fichar'
 
 export const RutasApp = () => {
   return (
@@ -29,6 +32,9 @@ export const RutasApp = () => {
           <Route path="/gimnasios/:gimnasioId/gestion" element={<Gestion />} />
           <Route path="/gimnasios/:gimnasioId/temario" element={<Temario />} />
           <Route path="/gimnasios/:gimnasioId" element={<Gimnasio />} />
+          <Route path="/gimnasios/:gimnasioId/horario" element={<Horario />} />
+          <Route path="/gimnasios/:gimnasioId/clases/:claseId" element={<Clase />} />
+          <Route path="/gimnasios/:gimnasioId/fichar/:claseId/:codigo" element={<Fichar />} />
           <Route path="/perfil" element={<Perfil />} />
         </Route>
       </Route>
