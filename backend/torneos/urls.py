@@ -1,0 +1,19 @@
+from django.urls import path
+
+from . import views
+
+urlpatterns = [
+    path("", views.torneos, name="torneos"),
+    path("<int:torneo_id>/", views.torneo, name="torneo"),
+    path("<int:torneo_id>/avanzar/", views.avanzar, name="avanzar"),
+    path(
+        "<int:torneo_id>/inscripciones/<int:inscripcion_id>/",
+        views.inscripcion,
+        name="inscripcion",
+    ),
+    path(
+        "<int:torneo_id>/combates/<int:combate_id>/",
+        views.combate,
+        name="combate",
+    ),
+]

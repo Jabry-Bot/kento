@@ -1,3 +1,188 @@
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404
+from gimnasios.permisos import EntrenadorEdita, EsEntrenador
+from notificaciones.models import Notificacion
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.response import Response
 
-# Create your views here.
+from .models import *
+from .serializers import *
+
+
+def error(texto):
+    return Response({"error": texto}, status=400)
+
+
+def buscar_torneo(gimnasio_id, torneo_id):
+    return get_object_or_404(Torneo, id=torneo_id, gimnasio_id=gimnasio_id)
+
+
+def avisar(torneo, inscripciones, titulo, texto):
+    for inscripcion in inscripciones:
+        Notificacion.objects.create(
+            usuario=inscripcion.usuario,
+            titulo=titulo,
+            texto=texto,
+            enlace=f"/gimnasios/{torneo.gimnasio_id}/torneos/{torneo.id}",
+        )
+
+
+@api_view(["GET", "POST"])
+@permission_classes([EntrenadorEdita])
+def torneos(request, gimnasio_id):
+    if request.method == "GET":
+        lista = Torneo.objects.filter(gimnasio_id=gimnasio_id)
+        if request.membresia.rol == "alumno":
+            lista = lista.filter(
+                inscripciones__usuario=request.user, inscripciones__estado="participa"
+            )
+        return Response(TorneoSerializer(lista, many=True).data)
+
+    torneo_srz = TorneoSerializer(
+        data=request.data, context={"gimnasio_id": gimnasio_id}
+    )
+    if not torneo_srz.is_valid():
+        return Response(torneo_srz.errors, status=400)
+    torneo_srz.save(gimnasio_id=gimnasio_id)
+    return Response(torneo_srz.data, status=201)
+
+
+@api_view(["GET", "DELETE"])
+@permission_classes([EntrenadorEdita])
+def torneo(request, gimnasio_id, torneo_id):
+    torneo = buscar_torneo(gimnasio_id, torneo_id)
+    if request.method == "DELETE":
+        if torneo.estado != "borrador":
+            return error("Solo se puede borrar un borrador")
+        torneo.delete()
+        return Response(status=204)
+
+    inscripciones = torneo.inscripciones.all()
+    categorias = torneo.categorias.all()
+    if request.membresia.rol == "alumno":
+        inscripciones = inscripciones.filter(usuario=request.user, estado="participa")
+        if not inscripciones.exists():
+            return Response({"error": "No estás inscrito"}, status=404)
+        if torneo.estado in ("borrador", "inscripcion", "revision"):
+            categorias = []
+
+    return Response(
+        {
+            **TorneoSerializer(torneo).data,
+            "inscripciones": InscripcionSerializer(inscripciones, many=True).data,
+            "categorias": CategoriaSerializer(categorias, many=True).data,
+        }
+    )
+
+
+@api_view(["POST"])
+@permission_classes([EsEntrenador])
+def avanzar(request, gimnasio_id, torneo_id):
+    torneo = buscar_torneo(gimnasio_id, torneo_id)
+
+    participantes = torneo.inscripciones.filter(estado="participa")
+
+    if torneo.estado == "borrador":
+        if not torneo.inscribir_alumnos():
+            return error("No hay alumnos en esas disciplinas")
+        torneo.estado = "inscripcion"
+    elif torneo.estado == "inscripcion":
+        if participantes.count() < 2:
+            return error("Hacen falta al menos 2 participantes")
+        for inscripcion in participantes:
+            if not inscripcion.completa():
+                nombre = inscripcion.usuario.get_full_name()
+                return error(f"A {nombre} le faltan el peso, la edad o el sexo")
+        torneo.agrupar()
+        torneo.estado = "revision"
+    elif torneo.estado == "revision":
+        for categoria in torneo.categorias.all():
+            if categoria.inscripciones.count() < 2:
+                return error(f"Hay alguien sin rival en {categoria.nombre}")
+        avisar(torneo, participantes, "Cuadros publicados", torneo.nombre)
+        torneo.estado = "publicado"
+    elif torneo.estado in ("publicado", "en_curso"):
+        for categoria in torneo.categorias.all():
+            if not categoria.podio():
+                return error(f"Quedan combates en {categoria.nombre}")
+        avisar(torneo, participantes, "Torneo terminado", torneo.nombre)
+        torneo.estado = "finalizado"
+    else:
+        return error("El torneo ya ha terminado")
+
+    torneo.save()
+    return Response(TorneoSerializer(torneo).data)
+
+
+@api_view(["PATCH"])
+@permission_classes([EsEntrenador])
+def inscripcion(request, gimnasio_id, torneo_id, inscripcion_id):
+    torneo = buscar_torneo(gimnasio_id, torneo_id)
+    inscripcion = get_object_or_404(torneo.inscripciones, id=inscripcion_id)
+    if torneo.estado not in ("inscripcion", "revision"):
+        return error("Ya no se pueden cambiar las inscripciones")
+
+    inscripcion_srz = InscripcionSerializer(
+        inscripcion, data=request.data, partial=True
+    )
+    if not inscripcion_srz.is_valid():
+        return Response(inscripcion_srz.errors, status=400)
+    cambios = inscripcion_srz.validated_data
+
+    if torneo.estado == "inscripcion":
+        if "categoria" in cambios:
+            return error("Las categorías se hacen al cerrar la inscripción")
+        inscripcion_srz.save()
+        return Response(inscripcion_srz.data)
+
+    datos_fisicos = "peso" in cambios or "sexo" in cambios or "edad" in cambios
+    if datos_fisicos or cambios.get("estado") == "participa":
+        return error("La inscripción está cerrada: solo se puede mover o descartar")
+
+    categoria = cambios.get("categoria")
+    if categoria:
+        if categoria.torneo != torneo:
+            return error("Esa categoría no es de este torneo")
+        if inscripcion.estado != "participa":
+            return error("Solo se puede mover a quien participa")
+        menor = inscripcion.edad < 18
+        for otro in categoria.inscripciones.all():
+            if (otro.edad < 18) != menor:
+                return error("Un menor no puede competir con un adulto")
+
+    inscripcion_srz.save()
+    if inscripcion.estado == "descartada":
+        inscripcion.categoria = None
+        inscripcion.save()
+    torneo.generar_cuadros()
+    return Response(inscripcion_srz.data)
+
+
+@api_view(["PUT"])
+@permission_classes([EsEntrenador])
+def combate(request, gimnasio_id, torneo_id, combate_id):
+    torneo = buscar_torneo(gimnasio_id, torneo_id)
+    combate = get_object_or_404(Combate, id=combate_id, categoria__torneo=torneo)
+    if torneo.estado not in ("publicado", "en_curso"):
+        return error("El torneo no está en juego")
+    if not combate.rojo or not combate.azul:
+        return error("A este combate le falta un competidor")
+    siguiente = combate.siguiente()
+    if siguiente and siguiente.ganador:
+        return error("El siguiente combate ya se ha disputado")
+
+    resultado_srz = ResultadoSerializer(data=request.data)
+    if not resultado_srz.is_valid():
+        return Response(resultado_srz.errors, status=400)
+    datos = resultado_srz.validated_data
+    if datos["ganador"] not in (combate.rojo_id, combate.azul_id):
+        return error("El ganador tiene que ser rojo o azul")
+
+    combate.ganador_id = datos["ganador"]
+    combate.metodo = datos["metodo"]
+    combate.marcador = datos.get("marcador", "")
+    combate.save()
+    combate.pasar_ganador()
+
+    torneo.estado = "en_curso"
+    torneo.save()
+    return Response(CombateSerializer(combate).data)
