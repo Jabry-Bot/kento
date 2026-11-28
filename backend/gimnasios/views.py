@@ -8,6 +8,7 @@ from notificaciones.models import Notificacion
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
+from temario.models import DisciplinaAlumno
 
 from .models import *
 from .permisos import *
@@ -193,6 +194,9 @@ def dar_de_baja(request, gimnasio_id, membresia_id):
             )
     membresia.active = False
     membresia.save()
+    DisciplinaAlumno.objects.filter(
+        usuario=membresia.usuario, disciplina__gimnasio_id=gimnasio_id
+    ).update(active=False)
     return Response(status=204)
 
 
@@ -214,6 +218,9 @@ def salir(request, gimnasio_id):
             )
     membresia.active = False
     membresia.save()
+    DisciplinaAlumno.objects.filter(
+        usuario=membresia.usuario, disciplina__gimnasio_id=gimnasio_id
+    ).update(active=False)
     return Response(status=204)
 
 

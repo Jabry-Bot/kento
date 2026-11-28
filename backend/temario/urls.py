@@ -42,4 +42,35 @@ urlpatterns = [
         views.evaluar,
         name="evaluar",
     ),
+    path(
+        "disciplinas/<int:disciplina_id>/alumnos/<int:usuario_id>/ascender/",
+        views.ascender,
+        name="ascender",
+    ),
+    path(
+        "disciplinas/<int:disciplina_id>/convocatorias/",
+        views.convocatorias,
+        name="convocatorias",
+    ),
+    path(
+        "convocatorias/<int:convocatoria_id>/",
+        views.convocatoria,
+        name="convocatoria",
+    ),
+    path(
+        "convocatorias/<int:convocatoria_id>/examenes/",
+        views.inscribir_examen,
+        name="inscribir_examen",
+    ),
+    path("examenes/", views.mis_examenes, name="mis_examenes"),
+    path(
+        "examenes/<int:examen_id>/confirmar/",
+        views.confirmar_examen,
+        name="confirmar_examen",
+    ),
+    path(
+        "examenes/<int:examen_id>/resultados/",
+        views.resultado_examen,
+        name="resultado_examen",
+    ),
 ]

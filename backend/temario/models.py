@@ -21,6 +21,7 @@ ESTADOS_PROGRESO = (
 MOTIVOS_ASCENSO = (
     ("inicial", "Alta en la disciplina"),
     ("examen", "Examen"),
+    ("federacion", "Examen federacion"),
     ("entrenador", "Entrenador"),
     ("importado", "Importado"),
 )
@@ -107,6 +108,9 @@ class Grado(models.Model):
     def clean(self):
         if self.padre and self.padre.disciplina_id != self.disciplina_id:
             raise ValidationError("El grado padre tiene que ser de la misma disciplina")
+
+    def bloques_examen(self):
+        return Bloque.objects.filter(objetivos__grado=self).distinct()
 
     def __str__(self):
         return f"{self.disciplina.nombre} - {self.nombre}"
@@ -203,6 +207,19 @@ class DisciplinaAlumno(models.Model):
             return None
         return grados[grados.index(actual) + 1]
 
+    def revisar(self, grado):
+        requisitos = []
+        for requisito in grado.requisitos.all():
+            tipo = TIPOS[requisito.tipo]
+            requisitos.append(
+                {
+                    "texto": tipo.texto,
+                    "parametros": requisito.parametros,
+                    "cumple": tipo.cumple(requisito.parametros, self, grado),
+                }
+            )
+        return requisitos
+
     def ascender(self, grado, motivo, examen=None):
         if grado.disciplina_id != self.disciplina_id:
             raise ValidationError("Ese grado no es de esta disciplina")
@@ -256,14 +273,37 @@ class ConvocatoriaExamen(models.Model):
     def __str__(self):
         return f"{self.disciplina} ({self.fecha:%d/%m/%Y})"
 
+    def candidatos(self):
+        lista = []
+        for inscripcion in self.disciplina.alumnos.filter(active=True):
+            grado = inscripcion.siguiente_grado()
+            if not grado or grado.tipo_ascenso != "examen_club":
+                continue
+            if self.examenes.filter(usuario=inscripcion.usuario).exists():
+                continue
+            falta = []
+            for requisito in inscripcion.revisar(grado):
+                if not requisito["cumple"]:
+                    falta.append(requisito["texto"])
+            lista.append(
+                {
+                    "usuario": inscripcion.usuario_id,
+                    "nombre": inscripcion.usuario.get_full_name(),
+                    "grado": grado.nombre,
+                    "falta": falta,
+                }
+            )
+        return lista
+
 
 class Examen(models.Model):
     convocatoria = models.ForeignKey(
         ConvocatoriaExamen, on_delete=models.CASCADE, related_name="examenes"
     )
     usuario = models.ForeignKey(User, on_delete=models.CASCADE, related_name="examenes")
-    grado = models.ForeignKey(Grado, on_delete=models.CASCADE, related_name="examenes")
+    grado = models.ForeignKey(Grado, on_delete=models.PROTECT, related_name="examenes")
     confirmado = models.BooleanField(default=False)
+    observacion = models.CharField(max_length=200, blank=True)
     evaluador = models.ForeignKey(
         User,
         on_delete=models.SET_NULL,
@@ -277,6 +317,36 @@ class Examen(models.Model):
 
     def __str__(self):
         return f"{self.usuario} - {self.grado} ({self.convocatoria.fecha:%d/%m/%Y})"
+
+    def aprobados(self):
+        return ResultadoBloque.objects.filter(
+            examen__usuario=self.usuario, examen__grado=self.grado, aprobado=True
+        )
+
+    def pendientes(self):
+        return self.grado.bloques_examen().exclude(
+            id__in=self.aprobados().values("bloque_id")
+        )
+
+    def estado(self):
+        if HistorialGrado.objects.filter(examen=self).exists():
+            return "aprobado"
+        if self.resultados.filter(aprobado=False).exists():
+            return "suspendido"
+        return "pendiente"
+
+    def bloques(self):
+        lista = []
+        for bloque in self.grado.bloques_examen():
+            aprobado = None
+            if self.aprobados().filter(bloque=bloque).exists():
+                aprobado = True
+            elif self.resultados.filter(bloque=bloque).exists():
+                aprobado = False
+            lista.append(
+                {"id": bloque.id, "nombre": bloque.nombre, "aprobado": aprobado}
+            )
+        return lista
 
 
 class ResultadoBloque(models.Model):

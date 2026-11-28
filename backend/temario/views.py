@@ -1,8 +1,10 @@
 from django.db import IntegrityError
 from django.db.models import ProtectedError
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from gimnasios.models import Membresia
 from gimnasios.permisos import EntrenadorEdita, EsEntrenador, EsMiembro
+from notificaciones.models import Notificacion
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 
@@ -223,15 +225,7 @@ def progreso(request, gimnasio_id, disciplina_id, usuario_id):
     requisitos = []
     objetivos = []
     if grado:
-        for requisito in grado.requisitos.all():
-            tipo = TIPOS[requisito.tipo]
-            requisitos.append(
-                {
-                    "texto": tipo.texto,
-                    "parametros": requisito.parametros,
-                    "cumple": tipo.cumple(requisito.parametros, inscripcion, grado),
-                }
-            )
+        requisitos = inscripcion.revisar(grado)
         for objetivo in grado.objetivos.select_related("bloque"):
             hecho = objetivo.progresos.filter(usuario_id=usuario_id).first()
             objetivos.append(
@@ -249,6 +243,7 @@ def progreso(request, gimnasio_id, disciplina_id, usuario_id):
         {
             "grado": inscripcion.grado_actual().nombre,
             "siguiente": grado.nombre if grado else None,
+            "tipo_ascenso": grado.tipo_ascenso if grado else None,
             "requisitos": requisitos,
             "objetivos": objetivos,
             "listo": bool(grado) and all(r["cumple"] for r in requisitos),
@@ -279,3 +274,172 @@ def evaluar(request, gimnasio_id, disciplina_id, usuario_id, objetivo_id):
         defaults={**progreso_srz.validated_data, "evaluador": request.user},
     )
     return Response(progreso_srz.data)
+
+
+@api_view(["POST"])
+@permission_classes([EsEntrenador])
+def ascender(request, gimnasio_id, disciplina_id, usuario_id):
+    inscripcion = get_object_or_404(
+        DisciplinaAlumno,
+        disciplina_id=disciplina_id,
+        disciplina__gimnasio_id=gimnasio_id,
+        usuario_id=usuario_id,
+        active=True,
+    )
+    grado = inscripcion.siguiente_grado()
+    if not grado or grado.tipo_ascenso == "examen_club":
+        return Response({"error": "Este grado no se sube a mano"}, status=400)
+
+    motivo = "federacion" if grado.tipo_ascenso == "examen_federacion" else "entrenador"
+    inscripcion.ascender(grado, motivo)
+    Notificacion.objects.create(
+        usuario=inscripcion.usuario,
+        titulo="¡Enhorabuena!",
+        texto=f"Has conseguido el grado {grado.nombre}",
+    )
+    return Response({"grado": grado.nombre})
+
+
+@api_view(["GET", "POST"])
+@permission_classes([EsEntrenador])
+def convocatorias(request, gimnasio_id, disciplina_id):
+    disciplina = get_object_or_404(
+        Disciplina, id=disciplina_id, gimnasio_id=gimnasio_id
+    )
+    if request.method == "GET":
+        lista = disciplina.convocatorias.all()
+        return Response(ConvocatoriaSerializer(lista, many=True).data)
+
+    return guardar(
+        ConvocatoriaSerializer(data=request.data),
+        201,
+        disciplina=disciplina,
+        creada_por=request.user,
+    )
+
+
+@api_view(["GET", "DELETE"])
+@permission_classes([EsEntrenador])
+def convocatoria(request, gimnasio_id, convocatoria_id):
+    convocatoria = get_object_or_404(
+        ConvocatoriaExamen,
+        id=convocatoria_id,
+        disciplina__gimnasio_id=gimnasio_id,
+    )
+    if request.method == "DELETE":
+        return borrar(convocatoria)
+
+    return Response(
+        {
+            **ConvocatoriaSerializer(convocatoria).data,
+            "examenes": ExamenSerializer(convocatoria.examenes.all(), many=True).data,
+            "candidatos": convocatoria.candidatos(),
+        }
+    )
+
+
+@api_view(["POST"])
+@permission_classes([EsEntrenador])
+def inscribir_examen(request, gimnasio_id, convocatoria_id):
+    convocatoria = get_object_or_404(
+        ConvocatoriaExamen,
+        id=convocatoria_id,
+        disciplina__gimnasio_id=gimnasio_id,
+    )
+    inscripcion = get_object_or_404(
+        DisciplinaAlumno,
+        disciplina=convocatoria.disciplina,
+        usuario_id=request.data.get("usuario"),
+        active=True,
+    )
+    grado = inscripcion.siguiente_grado()
+    if not grado or grado.tipo_ascenso != "examen_club":
+        return Response({"error": "No le toca examen del club"}, status=400)
+    if not grado.bloques_examen().exists():
+        return Response({"error": "Ese grado no tiene objetivos"}, status=400)
+
+    examen, creado = Examen.objects.get_or_create(
+        convocatoria=convocatoria,
+        usuario=inscripcion.usuario,
+        defaults={"grado": grado},
+    )
+    if not creado:
+        return Response({"error": "Ya está inscrito"}, status=400)
+
+    fecha = timezone.localtime(examen.convocatoria.fecha)
+    Notificacion.objects.create(
+        usuario=inscripcion.usuario,
+        titulo="Convocatoria de examen",
+        texto=f"{grado.nombre}: {fecha:%d/%m a las %H:%M}",
+        enlace=f"/gimnasios/{gimnasio_id}/examenes",
+    )
+    return Response(ExamenSerializer(examen).data, status=201)
+
+
+@api_view(["GET"])
+@permission_classes([EsMiembro])
+def mis_examenes(request, gimnasio_id):
+    lista = Examen.objects.filter(
+        usuario=request.user, convocatoria__disciplina__gimnasio_id=gimnasio_id
+    ).order_by("-convocatoria__fecha")
+    return Response(ExamenSerializer(lista, many=True).data)
+
+
+@api_view(["POST"])
+@permission_classes([EsMiembro])
+def confirmar_examen(request, gimnasio_id, examen_id):
+    examen = get_object_or_404(
+        Examen,
+        id=examen_id,
+        usuario=request.user,
+        convocatoria__disciplina__gimnasio_id=gimnasio_id,
+    )
+    examen.confirmado = True
+    examen.save()
+    return Response(ExamenSerializer(examen).data)
+
+
+@api_view(["PUT"])
+@permission_classes([EsEntrenador])
+def resultado_examen(request, gimnasio_id, examen_id):
+    examen = get_object_or_404(
+        Examen, id=examen_id, convocatoria__disciplina__gimnasio_id=gimnasio_id
+    )
+    inscripcion = get_object_or_404(
+        DisciplinaAlumno,
+        disciplina=examen.convocatoria.disciplina,
+        usuario=examen.usuario,
+        active=True,
+    )
+    if inscripcion.siguiente_grado() != examen.grado:
+        return Response({"error": "El alumno ya no aspira a este grado"}, status=400)
+
+    resultado_srz = ResultadoSerializer(data=request.data)
+    if not resultado_srz.is_valid():
+        return Response(resultado_srz.errors, status=400)
+    datos = resultado_srz.validated_data
+    bloque = get_object_or_404(examen.grado.bloques_examen(), id=datos["bloque"])
+
+    ResultadoBloque.objects.update_or_create(
+        examen=examen, bloque=bloque, defaults={"aprobado": datos["aprobado"]}
+    )
+    examen.evaluador = request.user
+    examen.observacion = datos.get("observacion", examen.observacion)
+    examen.save()
+
+    if not examen.pendientes().exists():
+        inscripcion.ascender(examen.grado, "examen", examen)
+        Notificacion.objects.create(
+            usuario=examen.usuario,
+            titulo="¡Enhorabuena!",
+            texto=f"Has conseguido el grado {examen.grado.nombre}",
+            enlace=f"/gimnasios/{gimnasio_id}/examenes",
+        )
+    elif not datos["aprobado"]:
+        Notificacion.objects.create(
+            usuario=examen.usuario,
+            titulo="Resultado del examen",
+            texto=f"No has superado {bloque.nombre}",
+            enlace=f"/gimnasios/{gimnasio_id}/examenes",
+        )
+    return Response(ExamenSerializer(examen).data)

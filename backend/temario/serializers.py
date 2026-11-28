@@ -115,3 +115,42 @@ class ProgresoSerializer(serializers.ModelSerializer):
         model = Progreso
         fields = ["estado", "nota"]
         extra_kwargs = {"estado": {"required": True}}
+
+
+class ConvocatoriaSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ConvocatoriaExamen
+        fields = ["id", "fecha", "lugar"]
+
+
+class ResultadoSerializer(serializers.Serializer):
+    bloque = serializers.IntegerField()
+    aprobado = serializers.BooleanField()
+    observacion = serializers.CharField(
+        max_length=200, required=False, allow_blank=True
+    )
+
+
+class ExamenSerializer(serializers.ModelSerializer):
+    disciplina = serializers.CharField(source="convocatoria.disciplina.nombre")
+    fecha = serializers.DateTimeField(source="convocatoria.fecha")
+    lugar = serializers.CharField(source="convocatoria.lugar")
+    nombre = serializers.CharField(source="usuario.get_full_name")
+    grado = serializers.CharField(source="grado.nombre")
+    estado = serializers.ReadOnlyField()
+    bloques = serializers.ReadOnlyField()
+
+    class Meta:
+        model = Examen
+        fields = [
+            "id",
+            "disciplina",
+            "fecha",
+            "lugar",
+            "nombre",
+            "grado",
+            "confirmado",
+            "estado",
+            "observacion",
+            "bloques",
+        ]
