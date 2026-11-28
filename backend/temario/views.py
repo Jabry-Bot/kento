@@ -202,3 +202,78 @@ def alumnos_disciplina(request, gimnasio_id, disciplina_id):
     else:
         inscripcion = DisciplinaAlumno.apuntar(alumno, disciplina, grado)
     return Response(DisciplinaAlumnoSerializer(inscripcion).data, status=201)
+
+
+@api_view(["GET"])
+@permission_classes([EsMiembro])
+def progreso(request, gimnasio_id, disciplina_id, usuario_id):
+    if request.membresia.rol == "alumno" and usuario_id != request.user.id:
+        return Response({"error": "Solo puedes ver tu progreso"}, status=403)
+    inscripcion = get_object_or_404(
+        DisciplinaAlumno,
+        disciplina_id=disciplina_id,
+        disciplina__gimnasio_id=gimnasio_id,
+        usuario_id=usuario_id,
+        active=True,
+    )
+
+    grado = inscripcion.siguiente_grado()
+    requisitos = []
+    objetivos = []
+    if grado:
+        for requisito in grado.requisitos.all():
+            tipo = TIPOS[requisito.tipo]
+            requisitos.append(
+                {
+                    "texto": tipo.texto,
+                    "parametros": requisito.parametros,
+                    "cumple": tipo.cumple(requisito.parametros, inscripcion, grado),
+                }
+            )
+        for objetivo in grado.objetivos.select_related("bloque"):
+            hecho = objetivo.progresos.filter(usuario_id=usuario_id).first()
+            objetivos.append(
+                {
+                    "id": objetivo.id,
+                    "titulo": objetivo.titulo,
+                    "bloque": objetivo.bloque.nombre,
+                    "obligatorio": objetivo.obligatorio,
+                    "estado": hecho.estado if hecho else "pendiente",
+                    "nota": hecho.nota if hecho else "",
+                }
+            )
+
+    return Response(
+        {
+            "grado": inscripcion.grado_actual().nombre,
+            "siguiente": grado.nombre if grado else None,
+            "requisitos": requisitos,
+            "objetivos": objetivos,
+            "listo": bool(grado) and all(r["cumple"] for r in requisitos),
+        }
+    )
+
+
+@api_view(["PUT"])
+@permission_classes([EsEntrenador])
+def evaluar(request, gimnasio_id, disciplina_id, usuario_id, objetivo_id):
+    inscripcion = get_object_or_404(
+        DisciplinaAlumno,
+        disciplina_id=disciplina_id,
+        disciplina__gimnasio_id=gimnasio_id,
+        usuario_id=usuario_id,
+        active=True,
+    )
+    objetivo = get_object_or_404(
+        Objetivo, id=objetivo_id, grado__disciplina_id=disciplina_id
+    )
+    progreso_srz = ProgresoSerializer(data=request.data)
+    if not progreso_srz.is_valid():
+        return Response(progreso_srz.errors, status=400)
+
+    Progreso.objects.update_or_create(
+        usuario=inscripcion.usuario,
+        objetivo=objetivo,
+        defaults={**progreso_srz.validated_data, "evaluador": request.user},
+    )
+    return Response(progreso_srz.data)

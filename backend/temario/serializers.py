@@ -108,3 +108,10 @@ class DisciplinaAlumnoSerializer(serializers.ModelSerializer):
     def get_grado(self, obj):
         grado = obj.grado_actual()
         return {"id": grado.id, "nombre": grado.nombre, "color": grado.color}
+
+
+class ProgresoSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Progreso
+        fields = ["estado", "nota"]
+        extra_kwargs = {"estado": {"required": True}}

@@ -58,6 +58,12 @@ class Disciplina(models.Model):
     def __str__(self):
         return f"{self.nombre} ({self.gimnasio or 'plantilla'})"
 
+    def grados_en_orden(self, padre=None):
+        lista = []
+        for grado in self.grados.filter(padre=padre).order_by("orden", "id"):
+            lista += self.grados_en_orden(grado) or [grado]
+        return lista
+
 
 class Bloque(models.Model):
     disciplina = models.ForeignKey(
@@ -190,6 +196,13 @@ class DisciplinaAlumno(models.Model):
             .grado
         )
 
+    def siguiente_grado(self):
+        grados = self.disciplina.grados_en_orden()
+        actual = self.grado_actual()
+        if actual not in grados or actual == grados[-1]:
+            return None
+        return grados[grados.index(actual) + 1]
+
     def ascender(self, grado, motivo, examen=None):
         if grado.disciplina_id != self.disciplina_id:
             raise ValidationError("Ese grado no es de esta disciplina")
@@ -218,7 +231,7 @@ class Progreso(models.Model):
         blank=True,
         related_name="evaluaciones",
     )
-    fecha = models.DateTimeField(auto_now_add=True)
+    fecha = models.DateTimeField(auto_now=True)
 
     class Meta:
         unique_together = ("usuario", "objetivo")

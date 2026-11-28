@@ -32,4 +32,14 @@ urlpatterns = [
         views.alumnos_disciplina,
         name="alumnos_disciplina",
     ),
+    path(
+        "disciplinas/<int:disciplina_id>/alumnos/<int:usuario_id>/",
+        views.progreso,
+        name="progreso",
+    ),
+    path(
+        "disciplinas/<int:disciplina_id>/alumnos/<int:usuario_id>/objetivos/<int:objetivo_id>/",
+        views.evaluar,
+        name="evaluar",
+    ),
 ]
