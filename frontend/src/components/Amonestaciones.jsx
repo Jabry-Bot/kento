@@ -22,7 +22,7 @@ export const Amonestaciones = ({ gimnasioId, rol }) => {
       if (esEntrenador) {
         const resp = await acceder(ruta + 'miembros/')
         const miembros = await resp.json()
-        setAlumnos(miembros.filter((m) => m.rol === 'alumno'))
+        setAlumnos(miembros)
       }
     }
     cargar()

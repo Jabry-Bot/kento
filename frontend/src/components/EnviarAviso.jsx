@@ -16,7 +16,7 @@ export const EnviarAviso = ({ gimnasioId }) => {
     const cargarAlumnos = async () => {
       const resp = await acceder(`/api/gimnasios/${gimnasioId}/miembros/`)
       const miembros = await resp.json()
-      setAlumnos(miembros.filter((m) => m.rol === 'alumno'))
+      setAlumnos(miembros)
     }
     cargarAlumnos()
   }, [gimnasioId])

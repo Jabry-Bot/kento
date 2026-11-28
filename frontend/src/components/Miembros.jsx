@@ -54,9 +54,11 @@ export const Miembros = ({ gimnasioId, equipo = false }) => {
               </p>
               <p className="text-tenue">{equipo ? miembro.rol : resumenFicha(miembro.ficha)}</p>
             </div>
-            <button onClick={() => darBaja(miembro)} className="text-primario underline">
-              Baja
-            </button>
+            {(equipo || miembro.rol === 'alumno') && (
+              <button onClick={() => darBaja(miembro)} className="text-primario underline">
+                Baja
+              </button>
+            )}
           </li>
         ))}
       </ul>

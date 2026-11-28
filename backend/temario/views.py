@@ -192,7 +192,6 @@ def alumnos_disciplina(request, gimnasio_id, disciplina_id):
         Membresia,
         gimnasio_id=gimnasio_id,
         usuario_id=request.data.get("usuario"),
-        rol="alumno",
         active=True,
     ).usuario
     grado = get_object_or_404(
@@ -260,6 +259,8 @@ def progreso(request, gimnasio_id, disciplina_id, usuario_id):
 @api_view(["PUT"])
 @permission_classes([EsEntrenador])
 def evaluar(request, gimnasio_id, disciplina_id, usuario_id, objetivo_id):
+    if usuario_id == request.user.id:
+        return Response({"error": "No puedes evaluarte a ti mismo"}, status=403)
     inscripcion = get_object_or_404(
         DisciplinaAlumno,
         disciplina_id=disciplina_id,
@@ -285,6 +286,8 @@ def evaluar(request, gimnasio_id, disciplina_id, usuario_id, objetivo_id):
 @api_view(["POST"])
 @permission_classes([EsEntrenador])
 def ascender(request, gimnasio_id, disciplina_id, usuario_id):
+    if usuario_id == request.user.id:
+        return Response({"error": "No puedes subirte de grado a ti mismo"}, status=403)
     inscripcion = get_object_or_404(
         DisciplinaAlumno,
         disciplina_id=disciplina_id,
@@ -411,6 +414,8 @@ def resultado_examen(request, gimnasio_id, examen_id):
     examen = get_object_or_404(
         Examen, id=examen_id, convocatoria__disciplina__gimnasio_id=gimnasio_id
     )
+    if examen.usuario == request.user:
+        return Response({"error": "No puedes evaluarte a ti mismo"}, status=403)
     inscripcion = get_object_or_404(
         DisciplinaAlumno,
         disciplina=examen.convocatoria.disciplina,

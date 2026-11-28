@@ -150,9 +150,9 @@ def unirse(request, codigo):
 @api_view(["GET"])
 @permission_classes([EsEntrenador])
 def miembros(request, gimnasio_id):
-    membresias = Membresia.objects.filter(
-        gimnasio_id=gimnasio_id, rol="alumno", active=True
-    )
+    membresias = request.membresia.gimnasio.alumnos()
+    if request.query_params.get("todos"):
+        membresias = Membresia.objects.filter(gimnasio_id=gimnasio_id, active=True)
     return Response(MiembroSerializer(membresias, many=True).data)
 
 
@@ -249,9 +249,7 @@ def amonestaciones(request, gimnasio_id):
         return Response(amonestacion_srz.errors, status=400)
 
     alumno = amonestacion_srz.validated_data["alumno"]
-    es_alumno = Membresia.objects.filter(
-        gimnasio_id=gimnasio_id, usuario=alumno, rol="alumno", active=True
-    ).exists()
+    es_alumno = request.membresia.gimnasio.alumnos().filter(usuario=alumno).exists()
     if not es_alumno:
         return Response(
             {"error": "Este alumno no pertenece a este gimnasio"}, status=400
@@ -288,9 +286,7 @@ def enviar_aviso(request, gimnasio_id):
         return Response(aviso_srz.errors, status=400)
     datos = aviso_srz.validated_data
     alumnos = User.objects.filter(
-        membresias__gimnasio_id=gimnasio_id,
-        membresias__rol="alumno",
-        membresias__active=True,
+        id__in=request.membresia.gimnasio.alumnos().values("usuario")
     )
     if "alumno" in datos:
         alumnos = alumnos.filter(id=datos["alumno"])
@@ -311,9 +307,7 @@ def enviar_aviso(request, gimnasio_id):
 @permission_classes([EsEntrenador])
 def datos_entrenador(request, gimnasio_id):
     hoy = timezone.localdate()
-    alumnos = Membresia.objects.filter(
-        gimnasio_id=gimnasio_id, rol="alumno", active=True
-    )
+    alumnos = request.membresia.gimnasio.alumnos()
     return Response(
         {
             "alumnos": alumnos.count(),

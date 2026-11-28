@@ -56,7 +56,7 @@ export const Gimnasio = () => {
       <Link to={`/gimnasios/${gimnasioId}/examenes`} className="text-primario underline">
         Exámenes
       </Link>
-      {gimnasio.rol === 'alumno' && <MiProgreso gimnasioId={gimnasioId} />}
+      <MiProgreso gimnasioId={gimnasioId} />
       {esEntrenador && (
         <Link to={`/gimnasios/${gimnasioId}/temario`} className="text-primario underline">
           Temario

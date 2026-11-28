@@ -31,6 +31,17 @@ class Gimnasio(models.Model):
     def __str__(self):
         return self.nombre
 
+    def alumnos(self):
+        en_disciplina = models.Q(
+            usuario__disciplinas__active=True,
+            usuario__disciplinas__disciplina__gimnasio=self,
+        )
+        return (
+            self.membresias.filter(active=True)
+            .filter(models.Q(rol="alumno") | en_disciplina)
+            .distinct()
+        )
+
 
 class Membresia(models.Model):
     usuario = models.ForeignKey(

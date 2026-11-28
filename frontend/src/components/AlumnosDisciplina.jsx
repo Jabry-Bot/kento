@@ -17,7 +17,7 @@ export const AlumnosDisciplina = ({ gimnasioId, ruta, disciplinaId, grados }) =>
     const cargar = async () => {
       const respApuntados = await acceder(rutaAlumnos)
       setApuntados(await respApuntados.json())
-      const respMiembros = await acceder(`/api/gimnasios/${gimnasioId}/miembros/`)
+      const respMiembros = await acceder(`/api/gimnasios/${gimnasioId}/miembros/?todos=1`)
       setAlumnos(await respMiembros.json())
     }
     cargar()
