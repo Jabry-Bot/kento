@@ -6,7 +6,7 @@ import { Miembros } from '../components/Miembros'
 import { Amonestaciones } from '../components/Amonestaciones'
 import { EnviarAviso } from '../components/EnviarAviso'
 import { Panel } from '../components/Panel'
-
+import { MiProgreso } from '../components/MiProgreso'
 export const Gimnasio = () => {
   const { gimnasioId } = useParams()
   const navigate = useNavigate()
@@ -53,6 +53,7 @@ export const Gimnasio = () => {
       <Link to={`/gimnasios/${gimnasioId}/horario`} className="text-primario underline">
         Horario
       </Link>
+      {gimnasio.rol === 'alumno' && <MiProgreso gimnasioId={gimnasioId} />}
       {esEntrenador && (
         <Link to={`/gimnasios/${gimnasioId}/temario`} className="text-primario underline">
           Temario

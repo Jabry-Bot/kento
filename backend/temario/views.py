@@ -55,6 +55,8 @@ def tipos_requisito(request, gimnasio_id):
 def disciplinas(request, gimnasio_id):
     if request.method == "GET":
         lista = Disciplina.objects.filter(gimnasio_id=gimnasio_id).order_by("nombre")
+        if request.query_params.get("mias"):
+            lista = lista.filter(alumnos__usuario=request.user, alumnos__active=True)
         return Response(DisciplinaSerializer(lista, many=True).data)
 
     return guardar(

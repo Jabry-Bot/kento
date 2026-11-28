@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { acceder, primerError } from '../api/cliente'
 import { useForm } from '../hooks/useForm'
+import { Link } from 'react-router'
 
 export const AlumnosDisciplina = ({ gimnasioId, ruta, disciplinaId, grados }) => {
   const [apuntados, setApuntados] = useState([])
@@ -53,9 +54,12 @@ export const AlumnosDisciplina = ({ gimnasioId, ruta, disciplinaId, grados }) =>
               className="h-4 w-4 rounded-full border border-borde"
               style={{ backgroundColor: a.grado.color || 'transparent' }}
             />
-            <span className="flex-1 text-tinta">
+            <Link
+              to={`/gimnasios/${gimnasioId}/disciplinas/${disciplinaId}/alumnos/${a.usuario.id}`}
+              className="flex-1 text-tinta underline"
+            >
               {a.usuario.first_name} {a.usuario.last_name}
-            </span>
+            </Link>
             <span className="text-tenue">{a.grado.nombre}</span>
           </li>
         ))}
