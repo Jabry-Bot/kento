@@ -157,7 +157,7 @@ class Licencia(models.Model):
     usuario = models.ForeignKey(
         User, on_delete=models.CASCADE, related_name="licencias"
     )
-    arte = models.ForeignKey(ArteMarcial, on_delete=models.CASCADE)
+    arte = models.ForeignKey(ArteMarcial, on_delete=models.PROTECT)
     anio = models.PositiveIntegerField()
 
     class Meta:

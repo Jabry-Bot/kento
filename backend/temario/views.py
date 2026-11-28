@@ -61,6 +61,8 @@ def disciplinas(request, gimnasio_id):
             lista = lista.filter(alumnos__usuario=request.user, alumnos__active=True)
         return Response(DisciplinaSerializer(lista, many=True).data)
 
+    if request.membresia.rol != "propietario":
+        return Response({"error": "Solo el propietario crea disciplinas"}, status=403)
     return guardar(
         DisciplinaSerializer(data=request.data), 201, gimnasio_id=gimnasio_id
     )
@@ -76,6 +78,10 @@ def disciplina(request, gimnasio_id, disciplina_id):
     if request.method == "GET":
         return Response(TemarioSerializer(disciplina).data)
     if request.method == "DELETE":
+        if request.membresia.rol != "propietario":
+            return Response(
+                {"error": "Solo el propietario borra disciplinas"}, status=403
+            )
         return borrar(disciplina)
     return guardar(DisciplinaSerializer(disciplina, data=request.data, partial=True))
 

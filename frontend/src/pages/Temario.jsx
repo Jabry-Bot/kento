@@ -11,6 +11,7 @@ export const Temario = () => {
   const [artes, setArtes] = useState([])
   const [elegida, setElegida] = useState(null)
   const [error, setError] = useState(null)
+  const [esPropietario, setEsPropietario] = useState(false)
   const { nombre, arte, formState, onInputChange, onResetForm } = useForm({
     nombre: '',
     arte: '',
@@ -22,9 +23,13 @@ export const Temario = () => {
       setDisciplinas(await respDisciplinas.json())
       const respArtes = await acceder(`${ruta}artes/`)
       setArtes(await respArtes.json())
+
+      const respGimnasio = await acceder(`/api/gimnasios/${gimnasioId}/`)
+      const gimnasio = await respGimnasio.json()
+      setEsPropietario(gimnasio.rol === 'propietario')
     }
     cargar()
-  }, [ruta])
+  }, [ruta, gimnasioId])
 
   const crear = async (e) => {
     e.preventDefault()
@@ -70,36 +75,37 @@ export const Temario = () => {
           </button>
         ))}
       </div>
-
-      <form onSubmit={crear} className="flex w-full max-w-sm flex-col gap-2">
-        <h2 className="text-xl font-bold text-tinta">Nueva disciplina</h2>
-        <input
-          name="nombre"
-          value={nombre}
-          onChange={onInputChange}
-          placeholder="Judo adultos"
-          required
-          className="rounded border border-borde bg-superficie px-3 py-2"
-        />
-        <div className="flex gap-2">
-          <select
-            name="arte"
-            value={arte}
+      {esPropietario && (
+        <form onSubmit={crear} className="flex w-full max-w-sm flex-col gap-2">
+          <h2 className="text-xl font-bold text-tinta">Nueva disciplina</h2>
+          <input
+            name="nombre"
+            value={nombre}
             onChange={onInputChange}
+            placeholder="Judo adultos"
             required
-            className="flex-1 rounded border border-borde bg-superficie px-3 py-2"
-          >
-            <option value="">Arte marcial</option>
-            {artes.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.nombre}
-              </option>
-            ))}
-          </select>
-          <button className="rounded bg-primario px-4 py-2 text-white">Crear</button>
-        </div>
-        {error && <p className="text-primario">{error}</p>}
-      </form>
+            className="rounded border border-borde bg-superficie px-3 py-2"
+          />
+          <div className="flex gap-2">
+            <select
+              name="arte"
+              value={arte}
+              onChange={onInputChange}
+              required
+              className="flex-1 rounded border border-borde bg-superficie px-3 py-2"
+            >
+              <option value="">Arte marcial</option>
+              {artes.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.nombre}
+                </option>
+              ))}
+            </select>
+            <button className="rounded bg-primario px-4 py-2 text-white">Crear</button>
+          </div>
+          {error && <p className="text-primario">{error}</p>}
+        </form>
+      )}
 
       {elegida && (
         <Disciplina
@@ -108,6 +114,7 @@ export const Temario = () => {
           ruta={ruta}
           disciplinaId={elegida}
           alBorrar={alBorrar}
+          esPropietario={esPropietario}
         />
       )}
     </>

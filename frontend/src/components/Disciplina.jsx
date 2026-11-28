@@ -4,7 +4,7 @@ import { useForm } from '../hooks/useForm'
 import { Grado } from './Grado'
 import { AlumnosDisciplina } from './AlumnosDisciplina'
 
-export const Disciplina = ({ ruta, gimnasioId, disciplinaId, alBorrar }) => {
+export const Disciplina = ({ ruta, gimnasioId, disciplinaId, alBorrar, esPropietario }) => {
   const [disciplina, setDisciplina] = useState(null)
   const [tipos, setTipos] = useState([])
   const [version, setVersion] = useState(0)
@@ -105,9 +105,11 @@ export const Disciplina = ({ ruta, gimnasioId, disciplinaId, alBorrar }) => {
         <h2 className="text-xl font-bold text-tinta">
           {disciplina.nombre} ({disciplina.arte_nombre})
         </h2>
-        <button onClick={borrarDisciplina} className="text-primario underline">
-          Borrar
-        </button>
+        {esPropietario && (
+          <button onClick={borrarDisciplina} className="text-primario underline">
+            Borrar
+          </button>
+        )}
       </div>
       {error && <p className="text-primario">{error}</p>}
 

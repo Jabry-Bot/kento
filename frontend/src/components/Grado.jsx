@@ -58,6 +58,23 @@ export const Grado = ({ grado, bloques, tipos, ruta, enviar, borrar }) => {
 
       {abierto && (
         <div className="mt-3 flex flex-col gap-3">
+          <label className="flex items-center gap-2 text-tenue">
+            Se consigue con
+            <select
+              value={grado.tipo_ascenso}
+              onChange={(e) =>
+                enviar(`${ruta}grados/${grado.id}/`, {
+                  method: 'PATCH',
+                  body: JSON.stringify({ tipo_ascenso: e.target.value }),
+                })
+              }
+              className="rounded border border-borde bg-fondo px-3 py-2"
+            >
+              <option value="examen_club">Examen del club</option>
+              <option value="examen_federacion">Examen de federacion</option>
+              <option value="entrenador">Decision del entrenador</option>
+            </select>
+          </label>
           <h4 className="font-bold text-tinta">Requisitos</h4>
           <ul className="flex flex-col gap-1">
             {grado.requisitos.map((requisito) => (

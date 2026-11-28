@@ -43,15 +43,30 @@ export const Progreso = () => {
     if (nota !== null) evaluar(objetivo, { nota })
   }
 
+  const ascender = async () => {
+    if (!window.confirm(`¿Subir a ${progreso.siguiente}?`)) return
+    const resp = await acceder(`${ruta}ascender/`, { method: 'POST' })
+    if (!resp.ok) {
+      setError(primerError(await resp.json()))
+      return
+    }
+    setError(null)
+    setCambios(cambios + 1)
+  }
+
   return (
     <>
       <h1 className="text-2xl font-bold text-tinta">
         {progreso.grado}
         {progreso.siguiente && ` -> ${progreso.siguiente}`}
       </h1>
-      {!progreso.siguiente && <p className="text-tenue">Ya está en el último grado</p>}
+      {!progreso.siguiente && <p className="text-tenue">Ya esta en el ultimo grado</p>}
       {progreso.listo && <p className="font-bold text-primario">Listo para subir de grado</p>}
-
+      {esEntrenador && progreso.siguiente && progreso.tipo_ascenso !== 'examen_club' && (
+        <button onClick={ascender} className="rounded bg-primario px-4 py-2 text-white">
+          Subir a {progreso.siguiente}
+        </button>
+      )}
       {progreso.requisitos.length > 0 && (
         <section className="flex w-full max-w-md flex-col gap-1">
           <h2 className="text-xl font-bold text-tinta">Requisitos</h2>
