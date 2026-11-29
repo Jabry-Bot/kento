@@ -21,6 +21,8 @@ import { Examenes } from '../pages/Examenes'
 import { Convocatoria } from '../pages/Convocatoria'
 import { Torneos } from '../pages/Torneos'
 import { Torneo } from '../pages/Torneo'
+import { Alumnos } from '../pages/Alumnos'
+import { Avisos } from '../pages/Avisos'
 
 export const RutasApp = () => {
   return (
@@ -51,6 +53,8 @@ export const RutasApp = () => {
           />
           <Route path="/gimnasios/:gimnasioId/torneos" element={<Torneos />} />
           <Route path="/gimnasios/:gimnasioId/torneos/:torneoId" element={<Torneo />} />
+          <Route path="/gimnasios/:gimnasioId/alumnos" element={<Alumnos />} />
+          <Route path="/gimnasios/:gimnasioId/avisos" element={<Avisos />} />
           <Route path="/perfil" element={<Perfil />} />
         </Route>
       </Route>

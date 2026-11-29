@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import { acceder, primerError } from '../api/cliente'
 import { useForm } from '../hooks/useForm'
 import { Disciplina } from '../components/Disciplina'
@@ -57,9 +57,6 @@ export const Temario = () => {
 
   return (
     <>
-      <Link to={`/gimnasios/${gimnasioId}`} className="text-tenue underline">
-        Volver al gimnasio
-      </Link>
       <h1 className="text-2xl font-bold text-tinta">Temario</h1>
 
       <div className="flex w-full max-w-sm flex-wrap gap-2">

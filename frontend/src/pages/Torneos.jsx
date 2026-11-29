@@ -64,9 +64,6 @@ export const Torneos = () => {
 
   return (
     <>
-      <Link to={`/gimnasios/${gimnasioId}`} className="text-tenue underline">
-        Volver al gimnasio
-      </Link>
       <h1 className="text-2xl font-bold text-tinta">Torneos</h1>
 
       {rol && torneos.length === 0 && <p className="text-tenue">No hay torneos</p>}

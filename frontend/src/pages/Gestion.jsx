@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import { acceder } from '../api/cliente'
 import { EditarGimnasio } from '../components/EditarGimnasio'
 import { Invitaciones } from '../components/Invitaciones'
@@ -25,9 +25,6 @@ export const Gestion = () => {
 
   return (
     <>
-      <Link to={`/gimnasios/${gimnasioId}`} className="text-tenue underline">
-        Volver al gimnasio
-      </Link>
       <h1 className="text-2xl font-bold text-tinta">Gestión de {gimnasio.nombre}</h1>
 
       <EditarGimnasio gimnasio={gimnasio} alGuardar={setGimnasio} />

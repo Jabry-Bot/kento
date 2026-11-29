@@ -39,7 +39,6 @@ export const Campana = () => {
         aria-label="Notificaciones"
         className="relative text-tinta"
       >
-        {/* Icono de campana en SVG: sin librerías de iconos. */}
         <svg
           viewBox="0 0 24 24"
           className="h-6 w-6"
