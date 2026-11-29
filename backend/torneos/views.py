@@ -1,4 +1,5 @@
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from gimnasios.permisos import EntrenadorEdita, EsEntrenador
 from notificaciones.models import Notificacion
 from rest_framework.decorators import api_view, permission_classes
@@ -185,4 +186,32 @@ def combate(request, gimnasio_id, torneo_id, combate_id):
 
     torneo.estado = "en_curso"
     torneo.save()
+    return Response(CombateSerializer(combate).data)
+
+
+@api_view(["PATCH"])
+@permission_classes([EsEntrenador])
+def programar(request, gimnasio_id, torneo_id, combate_id):
+    torneo = buscar_torneo(gimnasio_id, torneo_id)
+    combate = get_object_or_404(Combate, id=combate_id, categoria__torneo=torneo)
+    if torneo.estado not in ("publicado", "en_curso"):
+        return error("Los combates se programan con los cuadros publicados")
+    if combate.ganador:
+        return error("Este combate ya se ha disputado")
+
+    programacion_srz = ProgramacionSerializer(combate, data=request.data)
+    if not programacion_srz.is_valid():
+        return Response(programacion_srz.errors, status=400)
+    programacion_srz.save()
+
+    hora = timezone.localtime(combate.fecha).strftime("%d/%m a las %H:%M")
+    sala = f" en {combate.sala.nombre}" if combate.sala else ""
+    for usuario in (combate.rojo, combate.azul):
+        if usuario:
+            Notificacion.objects.create(
+                usuario=usuario,
+                titulo="Combate programado",
+                texto=f"{torneo.nombre}: el {hora}{sala}",
+                enlace=f"/gimnasios/{gimnasio_id}/torneos/{torneo.id}",
+            )
     return Response(CombateSerializer(combate).data)

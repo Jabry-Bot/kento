@@ -19,6 +19,8 @@ import { Fichar } from '../pages/Fichar'
 import { Progreso } from '../pages/Progreso'
 import { Examenes } from '../pages/Examenes'
 import { Convocatoria } from '../pages/Convocatoria'
+import { Torneos } from '../pages/Torneos'
+import { Torneo } from '../pages/Torneo'
 
 export const RutasApp = () => {
   return (
@@ -47,6 +49,8 @@ export const RutasApp = () => {
             path="/gimnasios/:gimnasioId/convocatorias/:convocatoriaId"
             element={<Convocatoria />}
           />
+          <Route path="/gimnasios/:gimnasioId/torneos" element={<Torneos />} />
+          <Route path="/gimnasios/:gimnasioId/torneos/:torneoId" element={<Torneo />} />
           <Route path="/perfil" element={<Perfil />} />
         </Route>
       </Route>

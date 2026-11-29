@@ -16,4 +16,9 @@ urlpatterns = [
         views.combate,
         name="combate",
     ),
+    path(
+        "<int:torneo_id>/combates/<int:combate_id>/programar/",
+        views.programar,
+        name="programar",
+    ),
 ]

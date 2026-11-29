@@ -1,7 +1,7 @@
 from cuentas.models import SEXOS, Perfil
 from django.contrib.auth.models import User
 from django.db import models
-from gimnasios.models import Gimnasio
+from gimnasios.models import Gimnasio, Sala
 from temario.models import ArteMarcial, Disciplina, DisciplinaAlumno, Grado
 
 ESTADOS_TORNEO = (
@@ -142,7 +142,6 @@ class Categoria(models.Model):
                 Combate.objects.create(
                     gimnasio=self.torneo.gimnasio,
                     categoria=self,
-                    fecha=self.torneo.fecha,
                     ronda=ronda,
                     posicion=posicion,
                 )
@@ -225,7 +224,14 @@ class Combate(models.Model):
         blank=True,
         related_name="combates",
     )
-    fecha = models.DateField()
+    fecha = models.DateTimeField(null=True, blank=True)
+    sala = models.ForeignKey(
+        Sala,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="combates",
+    )
     ronda = models.PositiveSmallIntegerField(null=True, blank=True)
     posicion = models.PositiveSmallIntegerField(null=True, blank=True)
     rojo = models.ForeignKey(
@@ -253,11 +259,11 @@ class Combate(models.Model):
     marcador = models.CharField(max_length=20, blank=True)
 
     class Meta:
-        ordering = ["-fecha", "ronda", "posicion"]
+        ordering = ["ronda", "posicion"]
         unique_together = ("categoria", "ronda", "posicion")
 
     def __str__(self):
-        return f"{self.rojo} - {self.azul} ({self.fecha:%d/%m/%Y})"
+        return f"{self.rojo} - {self.azul}"
 
     def siguiente(self):
         return Combate.objects.filter(

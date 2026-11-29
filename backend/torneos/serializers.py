@@ -1,3 +1,4 @@
+from django.utils import timezone
 from rest_framework import serializers
 
 from .models import *
@@ -65,12 +66,15 @@ class CombateSerializer(serializers.ModelSerializer):
     azul_nombre = serializers.CharField(
         source="azul.get_full_name", default="", read_only=True
     )
+    sala_nombre = serializers.CharField(source="sala.nombre", default="", read_only=True)
 
     class Meta:
         model = Combate
         fields = [
             "id",
             "fecha",
+            "sala",
+            "sala_nombre",
             "ronda",
             "posicion",
             "rojo",
@@ -90,6 +94,32 @@ class CategoriaSerializer(serializers.ModelSerializer):
     class Meta:
         model = Categoria
         fields = ["id", "nombre", "combates", "podio"]
+
+
+class ProgramacionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Combate
+        fields = ["fecha", "sala"]
+        extra_kwargs = {"fecha": {"required": True, "allow_null": False}}
+
+    def validate(self, datos):
+        torneo = self.instance.categoria.torneo
+        fecha = datos["fecha"]
+        sala = datos.get("sala")
+        if timezone.localtime(fecha).date() < torneo.fecha:
+            raise serializers.ValidationError(
+                {"fecha": "No puede ser antes del día del torneo"}
+            )
+        if sala and sala.gimnasio_id != torneo.gimnasio_id:
+            raise serializers.ValidationError({"sala": "Esa sala no es de este gimnasio"})
+        ocupada = Combate.objects.filter(sala=sala, fecha=fecha).exclude(
+            id=self.instance.id
+        )
+        if sala and ocupada.exists():
+            raise serializers.ValidationError(
+                {"sala": "Esa sala ya tiene un combate a esa hora"}
+            )
+        return datos
 
 
 class ResultadoSerializer(serializers.Serializer):
