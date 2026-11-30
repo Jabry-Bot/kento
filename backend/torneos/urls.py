@@ -21,4 +21,6 @@ urlpatterns = [
         views.programar,
         name="programar",
     ),
+    path("<int:torneo_id>/horario/", views.horario, name="horario"),
+    path("<int:torneo_id>/programar/", views.programar_todo, name="programar_todo"),
 ]

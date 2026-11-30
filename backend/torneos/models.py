@@ -1,6 +1,10 @@
+from datetime import date, datetime, timedelta
+
 from cuentas.models import SEXOS, Perfil
 from django.contrib.auth.models import User
 from django.db import models
+from django.utils import timezone
+from entrenamiento.models import DIAS_SEMANA
 from gimnasios.models import Gimnasio, Sala
 from temario.models import ArteMarcial, Disciplina, DisciplinaAlumno, Grado
 
@@ -42,12 +46,67 @@ class Torneo(models.Model):
     estado = models.CharField(max_length=15, choices=ESTADOS_TORNEO, default="borrador")
     margen_peso = models.PositiveSmallIntegerField(default=10)
     max_categoria = models.PositiveSmallIntegerField(default=8)
+    duracion_combate = models.PositiveSmallIntegerField(default=10)
 
     class Meta:
         ordering = ["-fecha"]
 
     def __str__(self):
         return f"{self.nombre} ({self.fecha:%d/%m/%Y})"
+
+    def combates_por_semana(self):
+        duracion = timedelta(minutes=self.duracion_combate)
+        return sum(
+            franja.turnos(duracion) * franja.a_la_vez() for franja in self.franjas.all()
+        )
+
+    def turnos(self):
+        duracion = timedelta(minutes=self.duracion_combate)
+        franjas = list(self.franjas.all())
+        dia = self.fecha
+        while True:
+            for franja in franjas:
+                if franja.dia_semana != dia.weekday():
+                    continue
+                salas = list(franja.salas.all()) or [None]
+                momento = datetime.combine(dia, franja.hora_inicio)
+                for _ in range(franja.turnos(duracion)):
+                    yield timezone.make_aware(momento), salas
+                    momento += duracion
+            dia += timedelta(days=1)
+
+    def programar(self):
+        if self.combates_por_semana() < 1:
+            return 0
+        turnos = self.turnos()
+        turno, salas = next(turnos)
+        libres = list(salas)
+        ronda = None
+        pendientes = Combate.objects.filter(
+            categoria__torneo=self, ganador__isnull=True
+        ).order_by("ronda", "categoria_id", "posicion")
+
+        for combate in pendientes:
+            if combate.ronda != ronda and len(libres) < len(salas):
+                turno, salas = next(turnos)
+                libres = list(salas)
+            ronda = combate.ronda
+
+            while True:
+                if not libres:
+                    turno, salas = next(turnos)
+                    libres = list(salas)
+                sala = libres.pop(0)
+                ocupada = Combate.objects.filter(sala=sala, fecha=turno).exclude(
+                    categoria__torneo=self
+                )
+                if sala is None or not ocupada.exists():
+                    break
+
+            combate.fecha = turno
+            combate.sala = sala
+            combate.save()
+        return pendientes.count()
 
     def inscribir_alumnos(self):
         nuevas = []
@@ -103,6 +162,28 @@ class Torneo(models.Model):
                 categoria.generar_cuadro()
             else:
                 categoria.delete()
+
+
+class Franja(models.Model):
+    torneo = models.ForeignKey(Torneo, on_delete=models.CASCADE, related_name="franjas")
+    dia_semana = models.PositiveSmallIntegerField(choices=DIAS_SEMANA)
+    hora_inicio = models.TimeField()
+    hora_fin = models.TimeField()
+    salas = models.ManyToManyField(Sala, blank=True, related_name="franjas")
+
+    class Meta:
+        ordering = ["dia_semana", "hora_inicio"]
+
+    def __str__(self):
+        return f"{self.torneo.nombre} - {self.get_dia_semana_display()} {self.hora_inicio:%H:%M}"
+
+    def turnos(self, duracion):
+        inicio = datetime.combine(date.today(), self.hora_inicio)
+        fin = datetime.combine(date.today(), self.hora_fin)
+        return int((fin - inicio) / duracion)
+
+    def a_la_vez(self):
+        return max(self.salas.count(), 1)
 
 
 class Categoria(models.Model):

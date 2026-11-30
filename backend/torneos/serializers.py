@@ -1,10 +1,36 @@
+from datetime import date, datetime, timedelta
+
 from django.utils import timezone
 from rest_framework import serializers
 
 from .models import *
 
 
+class FranjaSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Franja
+        fields = ["id", "dia_semana", "hora_inicio", "hora_fin", "salas"]
+
+    def validate(self, datos):
+        torneo = self.context["torneo"]
+        duracion = timedelta(minutes=self.context["duracion"])
+        hoy = date.today()
+        inicio = datetime.combine(hoy, datos["hora_inicio"])
+        fin = datetime.combine(hoy, datos["hora_fin"])
+        if fin - inicio < duracion:
+            raise serializers.ValidationError(
+                {"hora_fin": "En una de las franjas no cabe ni un combate"}
+            )
+        for sala in datos.get("salas", []):
+            if sala.gimnasio_id != torneo.gimnasio_id:
+                raise serializers.ValidationError({"salas": "Esa sala no es de este gimnasio"})
+        return datos
+
+
 class TorneoSerializer(serializers.ModelSerializer):
+    franjas = FranjaSerializer(many=True, read_only=True)
+    combates_por_semana = serializers.ReadOnlyField()
+
     class Meta:
         model = Torneo
         fields = [
@@ -17,8 +43,11 @@ class TorneoSerializer(serializers.ModelSerializer):
             "estado",
             "margen_peso",
             "max_categoria",
+            "duracion_combate",
+            "franjas",
+            "combates_por_semana",
         ]
-        read_only_fields = ["estado"]
+        read_only_fields = ["estado", "duracion_combate"]
         extra_kwargs = {"max_categoria": {"min_value": 2}}
 
     def validate(self, datos):
@@ -37,6 +66,13 @@ class TorneoSerializer(serializers.ModelSerializer):
                     {"disciplinas": f"{disciplina.nombre} no puede competir en {arte}"}
                 )
         return datos
+
+
+class HorarioSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Torneo
+        fields = ["duracion_combate"]
+        extra_kwargs = {"duracion_combate": {"min_value": 1}}
 
 
 class InscripcionSerializer(serializers.ModelSerializer):

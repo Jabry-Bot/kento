@@ -215,3 +215,49 @@ def programar(request, gimnasio_id, torneo_id, combate_id):
                 enlace=f"/gimnasios/{gimnasio_id}/torneos/{torneo.id}",
             )
     return Response(CombateSerializer(combate).data)
+
+
+@api_view(["PUT"])
+@permission_classes([EsEntrenador])
+def horario(request, gimnasio_id, torneo_id):
+    torneo = buscar_torneo(gimnasio_id, torneo_id)
+    if torneo.estado == "finalizado":
+        return error("El torneo ya ha terminado")
+
+    horario_srz = HorarioSerializer(torneo, data=request.data, partial=True)
+    if not horario_srz.is_valid():
+        return Response(horario_srz.errors, status=400)
+    duracion = horario_srz.validated_data.get("duracion_combate", torneo.duracion_combate)
+    franjas = []
+    for datos in request.data.get("franjas", []):
+        franja_srz = FranjaSerializer(
+            data=datos, context={"torneo": torneo, "duracion": duracion}
+        )
+        if not franja_srz.is_valid():
+            return Response(franja_srz.errors, status=400)
+        franjas.append(franja_srz)
+
+    horario_srz.save()
+    torneo.franjas.all().delete()
+    for franja_srz in franjas:
+        franja_srz.save(torneo=torneo)
+    return Response(TorneoSerializer(torneo).data)
+
+
+@api_view(["POST"])
+@permission_classes([EsEntrenador])
+def programar_todo(request, gimnasio_id, torneo_id):
+    torneo = buscar_torneo(gimnasio_id, torneo_id)
+    if torneo.estado not in ("publicado", "en_curso"):
+        return error("Los combates se programan con los cuadros publicados")
+    if not torneo.franjas.exists():
+        return error("Añade al menos una franja al horario")
+
+    programados = torneo.programar()
+    avisar(
+        torneo,
+        torneo.inscripciones.filter(estado="participa"),
+        "Horario de combates",
+        f"Ya tienes el horario de {torneo.nombre}",
+    )
+    return Response({"programados": programados})

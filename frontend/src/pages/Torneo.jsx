@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { acceder, primerError } from '../api/cliente'
 import { Cuadro } from '../components/Cuadro'
+import { HorarioTorneo } from '../components/HorarioTorneo'
 import { Inscrito } from '../components/Inscrito'
-import { cuando, dia } from '../utils/fecha'
-import { ESTADOS_TORNEO, SIGUIENTE_PASO } from '../utils/torneo'
+import { dia } from '../utils/fecha'
+import { ETAPAS, SIGUIENTE_PASO } from '../utils/torneo'
 
 export const Torneo = () => {
   const { gimnasioId, torneoId } = useParams()
@@ -13,6 +14,7 @@ export const Torneo = () => {
   const [rol, setRol] = useState(null)
   const [salas, setSalas] = useState([])
   const [torneo, setTorneo] = useState(null)
+  const [pestana, setPestana] = useState(null)
   const [cambios, setCambios] = useState(0)
   const [error, setError] = useState(null)
 
@@ -36,12 +38,13 @@ export const Torneo = () => {
     cargar()
   }, [ruta, cambios])
 
-  if (torneo === null) return <p className="p-6 text-tenue">Cargando...</p>
-  if (torneo === false) return <p className="p-6 text-tenue">No puedes ver este torneo</p>
+  if (torneo === null) return <p className="text-tenue">Cargando...</p>
+  if (torneo === false) return <p className="text-tenue">No puedes ver este torneo</p>
 
   const esEntrenador = rol && rol !== 'alumno'
   const enJuego = torneo.estado === 'publicado' || torneo.estado === 'en_curso'
   const siguiente = SIGUIENTE_PASO[torneo.estado]
+  const etapa = ETAPAS.findIndex(([clave]) => clave === torneo.estado)
 
   const enviar = async (url, method, cuerpo) => {
     const resp = await acceder(url, { method, body: JSON.stringify(cuerpo) })
@@ -52,7 +55,9 @@ export const Torneo = () => {
 
   const avanzar = async () => {
     if (!window.confirm(`¿${siguiente}?`)) return
-    setError(await enviar(`${ruta}avanzar/`, 'POST'))
+    const texto = await enviar(`${ruta}avanzar/`, 'POST')
+    setError(texto)
+    if (!texto) setPestana(null)
   }
 
   const guardar = (inscripcion, datos) =>
@@ -76,95 +81,140 @@ export const Torneo = () => {
     .filter((combate) => combate.fecha)
     .sort((a, b) => new Date(a.fecha) - new Date(b.fecha))
 
+  const pestanas = [
+    esEntrenador && {
+      clave: 'inscritos',
+      texto: `Inscritos (${participantes.length} de ${torneo.inscripciones.length})`,
+    },
+    { clave: 'cuadros', texto: `Cuadros (${torneo.categorias.length})` },
+    { clave: 'horario', texto: `Horario (${programados.length})` },
+  ].filter(Boolean)
+  const porDefecto = esEntrenador && etapa < 3 ? 'inscritos' : 'cuadros'
+  const actual = pestana ?? porDefecto
+
   return (
     <>
-      <Link to={`/gimnasios/${gimnasioId}/torneos`} className="text-tenue underline">
+      <Link to={`/gimnasios/${gimnasioId}/torneos`} className="text-sm text-tenue hover:text-tinta">
         Volver a torneos
       </Link>
-      <h1 className="text-2xl font-bold text-tinta">{torneo.nombre}</h1>
-      <p className="text-tenue">
-        {dia(torneo.fecha)}
-        {torneo.lugar && ` - ${torneo.lugar}`} - {ESTADOS_TORNEO[torneo.estado]}
-      </p>
 
-      {esEntrenador && siguiente && (
-        <button onClick={avanzar} className="rounded bg-primario px-4 py-2 text-white">
-          {siguiente}
-        </button>
-      )}
-      {esEntrenador && torneo.estado === 'borrador' && (
-        <>
-          <p className="max-w-md text-tenue">
-            Al abrir la inscripción se apuntará a todos los alumnos de las disciplinas elegidas.
+      <div className="flex w-full flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <h1 className="titulo">{torneo.nombre}</h1>
+          <p className="text-tenue">
+            {dia(torneo.fecha)}
+            {torneo.lugar && ` · ${torneo.lugar}`}
           </p>
-          <button onClick={borrar} className="text-tenue underline">
-            Borrar torneo
-          </button>
-        </>
-      )}
-      {error && <p className="text-primario">{error}</p>}
+        </div>
+        {esEntrenador && (
+          <div className="flex flex-wrap gap-2">
+            {torneo.estado === 'borrador' && (
+              <button onClick={borrar} className="boton-secundario">
+                Borrar
+              </button>
+            )}
+            {siguiente && (
+              <button onClick={avanzar} className="boton">
+                {siguiente}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
 
-      {esEntrenador && torneo.inscripciones.length > 0 && (
-        <section className="flex w-full max-w-md flex-col gap-2">
-          <h2 className="text-xl font-bold text-tinta">
-            Inscritos ({participantes.length} de {torneo.inscripciones.length})
-          </h2>
-          <ul className="flex flex-col gap-2">
-            {torneo.inscripciones.map((inscripcion) => (
-              <Inscrito
-                key={inscripcion.id}
-                inscripcion={inscripcion}
-                estadoTorneo={torneo.estado}
-                categorias={torneo.categorias}
-                guardar={guardar}
-              />
-            ))}
-          </ul>
-        </section>
+      <ol className="grid w-full grid-cols-6 gap-1">
+        {ETAPAS.map(([clave, texto], posicion) => (
+          <li key={clave} className="flex min-w-0 flex-col gap-1">
+            <span
+              className={`h-1.5 rounded-full ${posicion <= etapa ? 'bg-primario' : 'bg-borde'}`}
+            />
+            <span
+              className={`truncate text-xs ${
+                posicion === etapa ? 'font-bold text-tinta' : 'text-tenue'
+              }`}
+            >
+              {texto}
+            </span>
+          </li>
+        ))}
+      </ol>
+
+      {esEntrenador && torneo.estado === 'borrador' && (
+        <p className="tarjeta w-full text-sm text-tenue">
+          Al abrir la inscripción se apuntará a todos los alumnos de las disciplinas elegidas.
+        </p>
       )}
+      {error && <p className="w-full rounded-md bg-red-50 p-3 text-sm text-primario">{error}</p>}
 
       {rol === 'alumno' &&
         torneo.inscripciones.map((inscripcion) => (
-          <p key={inscripcion.id} className="text-tinta">
-            Compites con {inscripcion.peso} kg y {inscripcion.edad} años. Si no es correcto, avisa a
-            tu entrenador.
+          <p key={inscripcion.id} className="tarjeta w-full text-tinta">
+            Compites con <b>{inscripcion.peso} kg</b> y <b>{inscripcion.edad} años</b>. Si no es
+            correcto, avisa a tu entrenador.
           </p>
         ))}
 
-      {programados.length > 0 && (
-        <section className="flex w-full max-w-md flex-col gap-2">
-          <h2 className="text-xl font-bold text-tinta">Horario de combates</h2>
-          <ul className="flex flex-col gap-1">
-            {programados.map((combate) => (
-              <li key={combate.id} className="rounded border border-borde bg-superficie p-2">
-                <p className="text-tinta">
-                  {cuando(combate.fecha)}
-                  {combate.sala_nombre && ` - ${combate.sala_nombre}`}
-                </p>
-                <p className="text-tenue">
-                  {combate.rojo_nombre || 'Por decidir'} contra {combate.azul_nombre || 'Por decidir'}
-                  {' - '}
-                  {combate.categoria}
-                </p>
-              </li>
-            ))}
-          </ul>
-        </section>
+      <div className="flex w-full gap-1 border-b border-borde">
+        {pestanas.map((p) => (
+          <button
+            key={p.clave}
+            onClick={() => setPestana(p.clave)}
+            className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap ${
+              actual === p.clave
+                ? 'border-primario text-tinta'
+                : 'border-transparent text-tenue hover:text-tinta'
+            }`}
+          >
+            {p.texto}
+          </button>
+        ))}
+      </div>
+
+      {actual === 'inscritos' && (
+        <ul className="grid w-full gap-3 sm:grid-cols-2">
+          {torneo.inscripciones.length === 0 && (
+            <p className="text-tenue">Se llenará al abrir la inscripción.</p>
+          )}
+          {torneo.inscripciones.map((inscripcion) => (
+            <Inscrito
+              key={inscripcion.id}
+              inscripcion={inscripcion}
+              estadoTorneo={torneo.estado}
+              categorias={torneo.categorias}
+              guardar={guardar}
+            />
+          ))}
+        </ul>
       )}
 
-      {torneo.categorias.length > 0 && (
-        <h2 className="text-xl font-bold text-tinta">Categorías ({torneo.categorias.length})</h2>
+      {actual === 'cuadros' && torneo.categorias.length === 0 && (
+        <p className="tarjeta w-full text-tenue">
+          Los cuadros aparecerán cuando se cierre la inscripción
+          {rol === 'alumno' && ' y el entrenador los publique'}.
+        </p>
       )}
-      {torneo.categorias.map((categoria) => (
-        <Cuadro
-          key={categoria.id}
-          categoria={categoria}
-          editable={esEntrenador && enJuego}
+      {actual === 'cuadros' &&
+        torneo.categorias.map((categoria) => (
+          <Cuadro
+            key={categoria.id}
+            categoria={categoria}
+            editable={esEntrenador && enJuego}
+            salas={salas}
+            apuntar={apuntar}
+            programar={programar}
+          />
+        ))}
+
+      {actual === 'horario' && (
+        <HorarioTorneo
+          torneo={torneo}
           salas={salas}
-          apuntar={apuntar}
-          programar={programar}
+          esEntrenador={esEntrenador}
+          programados={programados}
+          guardarHorario={(datos) => enviar(`${ruta}horario/`, 'PUT', datos)}
+          programarTodo={() => enviar(`${ruta}programar/`, 'POST')}
         />
-      ))}
+      )}
     </>
   )
 }

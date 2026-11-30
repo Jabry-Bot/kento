@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router'
 import { acceder, primerError } from '../api/cliente'
 import { useForm } from '../hooks/useForm'
 import { dia } from '../utils/fecha'
-import { ESTADOS_TORNEO } from '../utils/torneo'
+import { COLOR_ESTADO, ESTADOS_TORNEO } from '../utils/torneo'
 
 export const Torneos = () => {
   const { gimnasioId } = useParams()
@@ -13,6 +13,7 @@ export const Torneos = () => {
   const [artes, setArtes] = useState([])
   const [disciplinas, setDisciplinas] = useState([])
   const [elegidas, setElegidas] = useState([])
+  const [creando, setCreando] = useState(false)
   const [error, setError] = useState(null)
   const { nombre, fecha, lugar, arte, formState, onInputChange, onResetForm } = useForm({
     nombre: '',
@@ -57,81 +58,123 @@ export const Torneos = () => {
     setTorneos([datos, ...torneos])
     setElegidas([])
     setError(null)
+    setCreando(false)
     onResetForm()
   }
 
-  const campo = 'rounded border border-borde bg-superficie px-3 py-2'
+  const esEntrenador = rol && rol !== 'alumno'
 
   return (
     <>
-      <h1 className="text-2xl font-bold text-tinta">Torneos</h1>
+      <div className="flex w-full flex-wrap items-center justify-between gap-3">
+        <h1 className="titulo">Torneos</h1>
+        {esEntrenador && (
+          <button
+            onClick={() => setCreando(!creando)}
+            className={creando ? 'boton-secundario' : 'boton'}
+          >
+            {creando ? 'Cancelar' : 'Nuevo torneo'}
+          </button>
+        )}
+      </div>
 
-      {rol && torneos.length === 0 && <p className="text-tenue">No hay torneos</p>}
-      <ul className="flex w-full max-w-md flex-col gap-2">
+      {creando && (
+        <form onSubmit={crear} className="tarjeta grid w-full gap-4 sm:grid-cols-2">
+          <label className="etiqueta">
+            Nombre
+            <input
+              name="nombre"
+              value={nombre}
+              onChange={onInputChange}
+              placeholder="Copa de invierno"
+              required
+              className="campo"
+            />
+          </label>
+          <label className="etiqueta">
+            Fecha
+            <input
+              type="date"
+              name="fecha"
+              value={fecha}
+              onChange={onInputChange}
+              required
+              className="campo"
+            />
+          </label>
+          <label className="etiqueta">
+            Lugar
+            <input
+              name="lugar"
+              value={lugar}
+              onChange={onInputChange}
+              placeholder="Opcional"
+              className="campo"
+            />
+          </label>
+          <label className="etiqueta">
+            Arte marcial
+            <select name="arte" value={arte} onChange={onInputChange} required className="campo">
+              <option value="">Elige uno</option>
+              {artes.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.nombre}
+                </option>
+              ))}
+            </select>
+          </label>
+          <fieldset className="flex flex-col gap-2 sm:col-span-2">
+            <legend className="mb-1 text-sm font-medium text-tenue">Disciplinas que participan</legend>
+            <div className="flex flex-wrap gap-2">
+              {disciplinas.map((d) => (
+                <label
+                  key={d.id}
+                  className={`cursor-pointer rounded-full border px-3 py-1 text-sm font-medium ${
+                    elegidas.includes(d.id)
+                      ? 'border-primario bg-primario text-white'
+                      : 'border-borde bg-superficie text-tinta'
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={elegidas.includes(d.id)}
+                    onChange={() => marcar(d.id)}
+                    className="sr-only"
+                  />
+                  {d.nombre}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          {error && <p className="text-sm text-primario sm:col-span-2">{error}</p>}
+          <button className="boton sm:col-span-2 sm:justify-self-start">Crear torneo</button>
+        </form>
+      )}
+
+      {rol && torneos.length === 0 && (
+        <p className="tarjeta w-full text-tenue">Todavía no hay torneos.</p>
+      )}
+      <ul className="grid w-full gap-3 sm:grid-cols-2">
         {torneos.map((torneo) => (
           <li key={torneo.id}>
             <Link
               to={`/gimnasios/${gimnasioId}/torneos/${torneo.id}`}
-              className="flex flex-col rounded border border-borde bg-superficie p-3"
+              className="tarjeta flex h-full flex-col gap-2 hover:border-primario"
             >
-              <span className="font-bold text-tinta">{torneo.nombre}</span>
-              <span className="text-tenue">
-                {dia(torneo.fecha)} - {ESTADOS_TORNEO[torneo.estado]}
+              <div className="flex items-start justify-between gap-2">
+                <span className="font-bold text-tinta">{torneo.nombre}</span>
+                <span className={`chapa ${COLOR_ESTADO[torneo.estado]}`}>
+                  {ESTADOS_TORNEO[torneo.estado]}
+                </span>
+              </div>
+              <span className="text-sm text-tenue">
+                {dia(torneo.fecha)}
+                {torneo.lugar && ` · ${torneo.lugar}`}
               </span>
             </Link>
           </li>
         ))}
       </ul>
-
-      {rol && rol !== 'alumno' && (
-        <form onSubmit={crear} className="flex w-full max-w-md flex-col gap-2">
-          <h2 className="text-xl font-bold text-tinta">Nuevo torneo</h2>
-          <input
-            name="nombre"
-            value={nombre}
-            onChange={onInputChange}
-            placeholder="Copa de invierno"
-            required
-            className={campo}
-          />
-          <input
-            type="date"
-            name="fecha"
-            value={fecha}
-            onChange={onInputChange}
-            required
-            className={campo}
-          />
-          <input
-            name="lugar"
-            value={lugar}
-            onChange={onInputChange}
-            placeholder="Lugar (opcional)"
-            className={campo}
-          />
-          <select name="arte" value={arte} onChange={onInputChange} required className={campo}>
-            <option value="">Arte marcial del torneo</option>
-            {artes.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.nombre}
-              </option>
-            ))}
-          </select>
-          <p className="text-tenue">Disciplinas que participan</p>
-          {disciplinas.map((d) => (
-            <label key={d.id} className="flex items-center gap-2 text-tinta">
-              <input
-                type="checkbox"
-                checked={elegidas.includes(d.id)}
-                onChange={() => marcar(d.id)}
-              />
-              {d.nombre} ({d.arte_nombre})
-            </label>
-          ))}
-          <button className="rounded bg-primario px-4 py-2 text-white">Crear torneo</button>
-          {error && <p className="text-primario">{error}</p>}
-        </form>
-      )}
     </>
   )
 }

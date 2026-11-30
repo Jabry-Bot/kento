@@ -7,6 +7,30 @@ export const ESTADOS_TORNEO = {
   finalizado: 'Finalizado',
 }
 
+export const ETAPAS = [
+  ['borrador', 'Borrador'],
+  ['inscripcion', 'Inscripción'],
+  ['revision', 'Revisión'],
+  ['publicado', 'Publicado'],
+  ['en_curso', 'En curso'],
+  ['finalizado', 'Final'],
+]
+
+export const COLOR_ESTADO = {
+  borrador: 'bg-fondo text-tenue',
+  inscripcion: 'bg-blue-100 text-blue-800',
+  revision: 'bg-amber-100 text-amber-800',
+  publicado: 'bg-green-100 text-green-800',
+  en_curso: 'bg-primario text-white',
+  finalizado: 'bg-secundario text-white',
+}
+
+export const COLOR_PUESTO = {
+  oro: 'bg-yellow-300 text-yellow-950',
+  plata: 'bg-gray-200 text-gray-800',
+  bronce: 'bg-orange-200 text-orange-900',
+}
+
 export const SIGUIENTE_PASO = {
   borrador: 'Abrir inscripción',
   inscripcion: 'Cerrar inscripción y hacer categorías',
