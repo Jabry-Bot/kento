@@ -8,7 +8,8 @@ from notificaciones.models import Notificacion
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
-from temario.models import DisciplinaAlumno
+from entrenamiento.models import Asistencia
+from temario.models import ConvocatoriaExamen, DisciplinaAlumno
 
 from .models import *
 from .permisos import *
@@ -308,17 +309,89 @@ def enviar_aviso(request, gimnasio_id):
 def datos_entrenador(request, gimnasio_id):
     hoy = timezone.localdate()
     alumnos = request.membresia.gimnasio.alumnos()
+    asistencias = Asistencia.objects.filter(clase__disciplina__gimnasio_id=gimnasio_id)
+    examen = (
+        ConvocatoriaExamen.objects.filter(
+            disciplina__gimnasio_id=gimnasio_id, fecha__gte=timezone.now()
+        )
+        .order_by("fecha")
+        .first()
+    )
     return Response(
         {
             "alumnos": alumnos.count(),
             "altas_30_dias": alumnos.filter(
                 fecha_alta__date__gte=hoy - timedelta(days=30)
             ).count(),
-            "amonestaciones_90_dias": Amonestacion.objects.filter(
-                gimnasio_id=gimnasio_id, fecha__gte=hoy - timedelta(days=90)
+            "asistencias_semana": asistencias.filter(
+                clase__fecha__gt=hoy - timedelta(days=7), clase__fecha__lte=hoy
             ).count(),
+            "asistencias_semana_anterior": asistencias.filter(
+                clase__fecha__gt=hoy - timedelta(days=14),
+                clase__fecha__lte=hoy - timedelta(days=7),
+            ).count(),
+            "proximo_examen": examen
+            and {
+                "fecha": examen.fecha,
+                "disciplina": examen.disciplina.nombre,
+                "inscritos": examen.examenes.count(),
+            },
         }
     )
+
+
+@api_view(["GET"])
+@permission_classes([EsEntrenador])
+def riesgo(request, gimnasio_id):
+    gimnasio = request.membresia.gimnasio
+    gimnasio.revisar_riesgos()
+
+    en_riesgo = []
+    motivados = []
+    semana = timezone.localdate() - timedelta(days=7)
+    for membresia in gimnasio.alumnos().select_related("usuario", "riesgo"):
+        riesgo = membresia.riesgo
+        if riesgo.nivel != "bajo" and not riesgo.atendido():
+            en_riesgo.append(riesgo)
+        texto = membresia.motivacion()
+        if texto:
+            motivados.append(
+                {
+                    "usuario": UsuarioSerializer(membresia.usuario).data,
+                    "texto": texto,
+                    "clases_semana": len(
+                        [dia for dia in membresia.dias_de_clase() if dia > semana]
+                    ),
+                }
+            )
+
+    en_riesgo.sort(key=lambda riesgo: riesgo.puntuacion, reverse=True)
+    return Response(
+        {
+            "alto": len([r for r in en_riesgo if r.nivel == "alto"]),
+            "medio": len([r for r in en_riesgo if r.nivel == "medio"]),
+            "en_riesgo": RiesgoSerializer(en_riesgo, many=True).data,
+            "motivados": motivados,
+        }
+    )
+
+
+@api_view(["POST"])
+@permission_classes([EsEntrenador])
+def atender(request, gimnasio_id, usuario_id):
+    membresia = request.membresia.gimnasio.alumnos().filter(usuario_id=usuario_id).first()
+    if not membresia:
+        return Response({"error": "Este alumno no es de este gimnasio"}, status=404)
+
+    riesgo, _ = membresia.actualizar_riesgo()
+    Atencion.objects.create(
+        gimnasio_id=gimnasio_id,
+        alumno=membresia.usuario,
+        entrenador=request.user,
+        nota=request.data.get("nota", ""),
+        nivel=riesgo.nivel,
+    )
+    return Response(status=201)
 
 
 @api_view(["GET", "POST"])

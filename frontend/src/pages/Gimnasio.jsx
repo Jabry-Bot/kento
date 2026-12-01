@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { acceder } from '../api/cliente'
+import { AQuienAtender } from '../components/AQuienAtender'
 import { Amonestaciones } from '../components/Amonestaciones'
 import { MiProgreso } from '../components/MiProgreso'
 import { Panel } from '../components/Panel'
@@ -42,6 +43,7 @@ export const Gimnasio = () => {
       <h1 className="text-2xl font-bold text-tinta">{gimnasio.nombre}</h1>
 
       {esEntrenador && <Panel gimnasioId={gimnasioId} />}
+      {esEntrenador && <AQuienAtender gimnasioId={gimnasioId} />}
       <MiProgreso gimnasioId={gimnasioId} />
       {!esEntrenador && <Amonestaciones gimnasioId={gimnasioId} rol={gimnasio.rol} />}
 

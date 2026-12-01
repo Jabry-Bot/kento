@@ -77,3 +77,31 @@ class SalaSerializer(serializers.ModelSerializer):
     class Meta:
         model = Sala
         fields = ["id", "nombre"]
+
+
+class RiesgoSerializer(serializers.ModelSerializer):
+    usuario = UsuarioSerializer(source="membresia.usuario", read_only=True)
+    ultima_clase = serializers.SerializerMethodField()
+    cinturon = serializers.SerializerMethodField()
+
+    class Meta:
+        model = RiesgoAlumno
+        fields = ["usuario", "puntuacion", "nivel", "motivos", "ultima_clase", "cinturon"]
+
+    def get_ultima_clase(self, obj):
+        dias = obj.membresia.dias_de_clase()
+        return dias[-1] if dias else None
+
+    def get_cinturon(self, obj):
+        membresia = obj.membresia
+        inscripcion = membresia.usuario.disciplinas.filter(
+            active=True, disciplina__gimnasio=membresia.gimnasio
+        ).first()
+        if not inscripcion:
+            return None
+        grado = inscripcion.grado_actual()
+        return {
+            "disciplina": inscripcion.disciplina_id,
+            "nombre": grado.nombre,
+            "color": grado.color,
+        }

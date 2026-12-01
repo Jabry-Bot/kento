@@ -5,6 +5,7 @@ from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
+from notificaciones.models import Notificacion
 
 ROLES = (
     ("propietario", "Propietario"),
@@ -42,6 +43,17 @@ class Gimnasio(models.Model):
             .distinct()
         )
 
+    def revisar_riesgos(self):
+        for membresia in self.alumnos().select_related("usuario"):
+            riesgo, subio = membresia.actualizar_riesgo()
+            if subio:
+                Notificacion.avisar_entrenadores(
+                    self.id,
+                    "Alumno en riesgo alto",
+                    f"{membresia.usuario.get_full_name()}: {' · '.join(riesgo.motivos.values())}",
+                    f"/gimnasios/{self.id}",
+                )
+
 
 class Membresia(models.Model):
     usuario = models.ForeignKey(
@@ -59,6 +71,114 @@ class Membresia(models.Model):
 
     def __str__(self):
         return f"{self.gimnasio} ({self.rol}) -> {self.usuario}"
+
+    def dias_de_clase(self):
+        fechas = self.usuario.asistencias.filter(
+            clase__disciplina__gimnasio=self.gimnasio
+        ).values_list("clase__fecha", flat=True)
+        return sorted(set(fechas))
+
+    def calcular_riesgo(self):
+        hoy = timezone.localdate()
+        alta = timezone.localdate(self.fecha_alta)
+        if (hoy - alta).days < 21:
+            return 0, {}
+
+        puntos = 0
+        motivos = {}
+        dias = self.dias_de_clase()
+
+        sin_venir = (hoy - (dias[-1] if dias else alta)).days
+        if sin_venir >= 10:
+            puntos += 35 if sin_venir >= 21 else 20
+            motivos["ausencia"] = f"{sin_venir} días sin venir"
+
+        este_mes = sum(1 for dia in dias if (hoy - dia).days < 30)
+        mes_anterior = sum(1 for dia in dias if 30 <= (hoy - dia).days < 60)
+        if mes_anterior >= 4 and este_mes * 2 < mes_anterior:
+            puntos += 25
+            motivos["asistencia_baja"] = (
+                f"asistencia en caída ({este_mes} clases este mes, {mes_anterior} el anterior)"
+            )
+
+        for posicion in range(len(dias) - 1, 0, -1):
+            hueco = (dias[posicion] - dias[posicion - 1]).days
+            if hueco >= 21:
+                extra = 35 - 7 * (len(dias) - posicion)
+                if extra > 0 and sin_venir < 10:
+                    puntos += extra
+                    motivos["retomando"] = f"vuelve tras {hueco} días sin venir"
+                break
+
+        disciplinas = self.usuario.disciplinas.filter(
+            active=True, disciplina__gimnasio=self.gimnasio
+        )
+        if disciplinas.exists():
+            ultimo = self.usuario.progresos.filter(
+                estado="superado", objetivo__grado__disciplina__gimnasio=self.gimnasio
+            ).aggregate(models.Max("fecha"))["fecha__max"]
+            parado = (hoy - (timezone.localdate(ultimo) if ultimo else alta)).days
+            if parado >= 30:
+                puntos += 25 if parado >= 60 else 10
+                motivos["estancamiento"] = f"{parado} días sin progresar"
+
+        amonestaciones = self.usuario.amonestaciones.filter(
+            gimnasio=self.gimnasio, fecha__gte=hoy - timedelta(days=90)
+        ).count()
+        if amonestaciones >= 2:
+            puntos += 15
+            motivos["amonestaciones"] = f"{amonestaciones} amonestaciones en 90 días"
+
+        if self.examen_cercano():
+            puntos -= 15
+            motivos["examen_proximo"] = "tiene un examen en menos de 45 días"
+
+        return max(0, min(puntos, 100)), motivos
+
+    def actualizar_riesgo(self):
+        puntuacion, motivos = self.calcular_riesgo()
+        nivel = "bajo"
+        if puntuacion >= 60:
+            nivel = "alto"
+        elif puntuacion >= 30:
+            nivel = "medio"
+
+        riesgo, _ = RiesgoAlumno.objects.get_or_create(membresia=self)
+        subio = nivel == "alto" and riesgo.nivel != "alto"
+        riesgo.puntuacion = puntuacion
+        riesgo.nivel = nivel
+        riesgo.motivos = motivos
+        riesgo.full_clean()
+        riesgo.save()
+        return riesgo, subio
+
+    def examen_cercano(self):
+        ahora = timezone.now()
+        return (
+            self.usuario.examenes.filter(
+                confirmado=True,
+                convocatoria__disciplina__gimnasio=self.gimnasio,
+                convocatoria__fecha__range=(ahora, ahora + timedelta(days=45)),
+            )
+            .select_related("convocatoria")
+            .order_by("convocatoria__fecha")
+            .first()
+        )
+
+    def motivacion(self):
+        examen = self.examen_cercano()
+        if examen:
+            return f"Examen el {timezone.localtime(examen.convocatoria.fecha):%d/%m}"
+        for inscripcion in self.usuario.disciplinas.filter(
+            active=True, disciplina__gimnasio=self.gimnasio
+        ):
+            grado = inscripcion.siguiente_grado()
+            if not grado or grado.tipo_ascenso != "examen_club":
+                continue
+            requisitos = inscripcion.revisar(grado)
+            if requisitos and all(requisito["cumple"] for requisito in requisitos):
+                return f"Listo para {grado.nombre}"
+        return None
 
 
 def caducidad_por_defecto():
@@ -176,6 +296,8 @@ RIESGOS = (
     ("alto", "Alto"),
 )
 
+ORDEN_RIESGO = {"bajo": 0, "medio": 1, "alto": 2}
+
 MOTIVOS = (
     ("ausencia", "Dias sin venir"),
     ("asistencia_baja", "Asistencia en decadencia"),
@@ -198,6 +320,7 @@ class Atencion(models.Model):
     )
 
     nota = models.TextField(blank=True)
+    nivel = models.CharField(max_length=10, choices=RIESGOS, default="bajo")
     fecha = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -224,3 +347,10 @@ class RiesgoAlumno(models.Model):
 
     def __str__(self):
         return f"{self.membresia.usuario} - {self.nivel}"
+
+    def atendido(self):
+        membresia = self.membresia
+        atencion = membresia.gimnasio.atenciones.filter(
+            alumno=membresia.usuario, fecha__gte=timezone.now() - timedelta(days=14)
+        ).first()
+        return bool(atencion) and ORDEN_RIESGO[self.nivel] <= ORDEN_RIESGO[atencion.nivel]
