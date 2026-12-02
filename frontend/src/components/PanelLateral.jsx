@@ -2,7 +2,6 @@ import { Link } from 'react-router'
 import { useSesion } from '../stores/useSesion'
 import { GENERALES } from '../utils/secciones'
 import { EnlaceMenu } from './EnlaceMenu'
-import { Icono } from './Icono'
 
 export const PanelLateral = ({ gimnasio, secciones }) => {
   const logout = useSesion((sesion) => sesion.logout)
@@ -43,7 +42,18 @@ export const PanelLateral = ({ gimnasio, secciones }) => {
           onClick={logout}
           className="flex items-center gap-3 rounded-md px-3 py-2 font-medium text-white/70 hover:bg-white/10 hover:text-white"
         >
-          <Icono nombre="salir" />
+          <svg
+            viewBox="0 0 24 24"
+            className="h-5 w-5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M9 4H5v16h4M14 8l4 4-4 4M18 12H9" />
+          </svg>
           Cerrar sesión
         </button>
       </div>

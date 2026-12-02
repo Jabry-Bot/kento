@@ -4,7 +4,7 @@ import { acceder, primerError } from '../api/cliente'
 
 export const Fichar = () => {
   const { gimnasioId, claseId, codigo } = useParams()
-  const [mensaje, setMensaje] = useState('Fichando...')
+  const [resultado, setResultado] = useState({ ok: null, mensaje: 'Fichando...' })
 
   useEffect(() => {
     const fichar = async () => {
@@ -13,17 +13,27 @@ export const Fichar = () => {
         { method: 'POST', body: JSON.stringify({ codigo }) },
       )
       const datos = await resp.json()
-      setMensaje(resp.ok ? datos.mensaje : primerError(datos))
+      setResultado({ ok: resp.ok, mensaje: resp.ok ? datos.mensaje : primerError(datos) })
     }
     fichar()
   }, [gimnasioId, claseId, codigo])
 
+  const { ok, mensaje } = resultado
+  let color = 'bg-borde'
+  if (ok === true) color = 'bg-green-600'
+  if (ok === false) color = 'bg-primario'
+
   return (
-    <>
-      <h1 className="text-2xl font-bold text-tinta">{mensaje}</h1>
-      <Link to={`/gimnasios/${gimnasioId}`} className="text-primario underline">
-        Volver al gimnasio
+    <div className="tarjeta mx-auto flex w-full max-w-sm flex-col items-center gap-4 py-10 text-center">
+      <span
+        className={`flex h-16 w-16 items-center justify-center rounded-full text-3xl font-bold text-white ${color}`}
+      >
+        {ok === null ? '…' : ok ? '✓' : '!'}
+      </span>
+      <h1 className="titulo">{mensaje}</h1>
+      <Link to={`/gimnasios/${gimnasioId}`} className="boton">
+        Ir al gimnasio
       </Link>
-    </>
+    </div>
   )
 }

@@ -2,7 +2,15 @@ import { useEffect, useState } from 'react'
 import { acceder, primerError } from '../api/cliente'
 import { useForm } from '../hooks/useForm'
 
-const DIAS = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
+const DIAS = [
+  ['L', 'Lunes'],
+  ['M', 'Martes'],
+  ['X', 'Miércoles'],
+  ['J', 'Jueves'],
+  ['V', 'Viernes'],
+  ['S', 'Sábado'],
+  ['D', 'Domingo'],
+]
 
 export const FormularioHorario = ({ gimnasioId, alCrear }) => {
   const [disciplinas, setDisciplinas] = useState([])
@@ -56,99 +64,117 @@ export const FormularioHorario = ({ gimnasioId, alCrear }) => {
     alCrear()
   }
 
-  const campo = 'rounded border border-borde bg-superficie px-3 py-2'
-
   return (
-    <form onSubmit={crear} className="flex w-full max-w-md flex-col gap-2">
-      <h2 className="text-xl font-bold text-tinta">Nuevo horario</h2>
-      <select
-        name="disciplina"
-        value={formState.disciplina}
-        onChange={onInputChange}
-        required
-        className={campo}
-      >
-        <option value="">Disciplina</option>
-        {disciplinas.map((d) => (
-          <option key={d.id} value={d.id}>
-            {d.nombre}
-          </option>
-        ))}
-      </select>
-      <select name="sala" value={formState.sala} onChange={onInputChange} className={campo}>
-        <option value="">Sin sala</option>
-        {salas.map((s) => (
-          <option key={s.id} value={s.id}>
-            {s.nombre}
-          </option>
-        ))}
-      </select>
+    <form onSubmit={crear} className="tarjeta grid w-full gap-4 sm:grid-cols-2">
+      <h2 className="subtitulo sm:col-span-2">Nuevo horario</h2>
+      <label className="etiqueta">
+        Disciplina
+        <select
+          name="disciplina"
+          value={formState.disciplina}
+          onChange={onInputChange}
+          required
+          className="campo"
+        >
+          <option value="">Elige una</option>
+          {disciplinas.map((d) => (
+            <option key={d.id} value={d.id}>
+              {d.nombre}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="etiqueta">
+        Sala
+        <select name="sala" value={formState.sala} onChange={onInputChange} className="campo">
+          <option value="">Sin sala</option>
+          {salas.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.nombre}
+            </option>
+          ))}
+        </select>
+      </label>
 
-      <div className="flex gap-1">
-        {DIAS.map((letra, dia) => (
-          <button
-            key={dia}
-            type="button"
-            onClick={() => marcarDia(dia)}
-            className={`h-9 w-9 rounded border border-borde ${dias.includes(dia) ? 'bg-primario text-white' : 'bg-superficie text-tinta'}`}
-          >
-            {letra}
-          </button>
-        ))}
-      </div>
+      <fieldset className="flex flex-col sm:col-span-2">
+        <legend className="mb-1 text-sm font-medium text-tenue">Días de la semana</legend>
+        <div className="flex flex-wrap gap-2">
+          {DIAS.map(([letra, nombre], dia) => (
+            <button
+              key={dia}
+              type="button"
+              onClick={() => marcarDia(dia)}
+              aria-label={nombre}
+              aria-pressed={dias.includes(dia)}
+              className={`h-10 w-10 rounded-full border font-medium ${
+                dias.includes(dia)
+                  ? 'border-primario bg-primario text-white'
+                  : 'border-borde bg-superficie text-tinta'
+              }`}
+            >
+              {letra}
+            </button>
+          ))}
+        </div>
+      </fieldset>
 
-      <label className="flex items-center gap-2 text-tenue">
-        De
+      <label className="etiqueta">
+        Empieza a las
         <input
           type="time"
           name="hora_inicio"
           value={formState.hora_inicio}
           onChange={onInputChange}
           required
-          className={campo}
+          className="campo"
         />
-        a
+      </label>
+      <label className="etiqueta">
+        Termina a las
         <input
           type="time"
           name="hora_fin"
           value={formState.hora_fin}
           onChange={onInputChange}
           required
-          className={campo}
+          className="campo"
         />
       </label>
-      <label className="flex items-center gap-2 text-tenue">
-        Desde
+      <label className="etiqueta">
+        Desde el día
         <input
           type="date"
           name="desde"
           value={formState.desde}
           onChange={onInputChange}
           required
-          className={campo}
+          className="campo"
         />
       </label>
-      <label className="flex items-center gap-2 text-tenue">
-        Hasta
+      <label className="etiqueta">
+        Hasta el día
         <input
           type="date"
           name="hasta"
           value={formState.hasta}
           onChange={onInputChange}
           required
-          className={campo}
+          className="campo"
         />
       </label>
-      <input
-        name="grupo"
-        value={formState.grupo}
-        onChange={onInputChange}
-        placeholder="Grupo (opcional)"
-        className={campo}
-      />
+      <label className="etiqueta sm:col-span-2">
+        Grupo
+        <input
+          name="grupo"
+          value={formState.grupo}
+          onChange={onInputChange}
+          placeholder="Opcional, por ejemplo Infantil"
+          className="campo"
+        />
+      </label>
 
-      <button className="rounded bg-primario px-4 py-2 text-white">Crear</button>
-      {error && <p className="text-primario">{error}</p>}
+      {error && <p className="text-sm text-primario sm:col-span-2">{error}</p>}
+      <button className="boton sm:col-span-2 sm:justify-self-start">Crear horario</button>
     </form>
   )
 }

@@ -3,7 +3,6 @@ import { NavLink } from 'react-router'
 import { useSesion } from '../stores/useSesion'
 import { GENERALES } from '../utils/secciones'
 import { EnlaceMenu } from './EnlaceMenu'
-import { Icono } from './Icono'
 
 export const BarraInferior = ({ secciones }) => {
   const logout = useSesion((sesion) => sesion.logout)
@@ -27,7 +26,18 @@ export const BarraInferior = ({ secciones }) => {
               onClick={logout}
               className="flex items-center gap-3 rounded-md px-3 py-2 font-medium text-white/70"
             >
-              <Icono nombre="salir" />
+              <svg
+                viewBox="0 0 24 24"
+                className="h-5 w-5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M9 4H5v16h4M14 8l4 4-4 4M18 12H9" />
+              </svg>
               Cerrar sesión
             </button>
           </nav>
@@ -47,7 +57,18 @@ export const BarraInferior = ({ secciones }) => {
               }`
             }
           >
-            <Icono nombre={seccion.icono} />
+            <svg
+              viewBox="0 0 24 24"
+              className="h-5 w-5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d={seccion.trazo} />
+            </svg>
             {seccion.texto}
           </NavLink>
         ))}
@@ -57,7 +78,18 @@ export const BarraInferior = ({ secciones }) => {
             abierta ? 'text-primario' : 'text-white/70'
           }`}
         >
-          <Icono nombre="mas" />
+          <svg
+            viewBox="0 0 24 24"
+            className="h-5 w-5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
           Más
         </button>
       </nav>
