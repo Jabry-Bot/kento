@@ -1,6 +1,9 @@
 from cuentas.models import Perfil
 from cuentas.serializers import UsuarioSerializer
+from django.db.models import Q
+from django.utils import timezone
 from rest_framework import serializers
+from torneos.models import Combate
 
 from .models import *
 
@@ -105,3 +108,85 @@ class RiesgoSerializer(serializers.ModelSerializer):
             "nombre": grado.nombre,
             "color": grado.color,
         }
+
+
+class FichaAlumnoSerializer(MiembroSerializer):
+    disciplinas = serializers.SerializerMethodField()
+    asistencia = serializers.SerializerMethodField()
+    combates = serializers.SerializerMethodField()
+    grados = serializers.SerializerMethodField()
+    amonestaciones = serializers.SerializerMethodField()
+    riesgo = serializers.SerializerMethodField()
+
+    class Meta(MiembroSerializer.Meta):
+        fields = MiembroSerializer.Meta.fields + [
+            "disciplinas",
+            "asistencia",
+            "combates",
+            "grados",
+            "amonestaciones",
+            "riesgo",
+        ]
+
+    def get_disciplinas(self, obj):
+        disciplinas = []
+        inscripciones = obj.usuario.disciplinas.filter(
+            active=True, disciplina__gimnasio=obj.gimnasio
+        ).select_related("disciplina")
+        for inscripcion in inscripciones:
+            grado = inscripcion.grado_actual()
+            disciplinas.append(
+                {
+                    "id": inscripcion.disciplina_id,
+                    "nombre": inscripcion.disciplina.nombre,
+                    "grado": grado.nombre,
+                    "color": grado.color,
+                    "desde": inscripcion.fecha_alta,
+                }
+            )
+        return disciplinas
+
+    def get_asistencia(self, obj):
+        dias = obj.dias_de_clase()
+        hoy = timezone.localdate()
+        return {
+            "ultimo_mes": len([dia for dia in dias if (hoy - dia).days < 30]),
+            "total": len(dias),
+            "ultima": dias[-1] if dias else None,
+        }
+
+    def get_combates(self, obj):
+        usuario = obj.usuario
+        jugados = Combate.objects.filter(
+            gimnasio=obj.gimnasio, ganador__isnull=False, azul__isnull=False
+        ).filter(Q(rojo=usuario) | Q(azul=usuario))
+        victorias = jugados.filter(ganador=usuario).count()
+        return {"victorias": victorias, "derrotas": jugados.count() - victorias}
+
+    def get_grados(self, obj):
+        historial = (
+            obj.usuario.historial_grados.filter(grado__disciplina__gimnasio=obj.gimnasio)
+            .select_related("grado__disciplina")
+            .order_by("-fecha", "-id")
+        )
+        return [
+            {
+                "id": entrada.id,
+                "fecha": entrada.fecha,
+                "grado": entrada.grado.nombre,
+                "color": entrada.grado.color,
+                "disciplina": entrada.grado.disciplina.nombre,
+                "motivo": entrada.motivo,
+            }
+            for entrada in historial
+        ]
+
+    def get_amonestaciones(self, obj):
+        lista = obj.usuario.amonestaciones.filter(gimnasio=obj.gimnasio)
+        return AmonestacionSerializer(lista, many=True).data
+
+    def get_riesgo(self, obj):
+        if not self.context.get("con_riesgo"):
+            return None
+        riesgo = obj.riesgo
+        return {"nivel": riesgo.nivel, "puntuacion": riesgo.puntuacion, "motivos": riesgo.motivos}

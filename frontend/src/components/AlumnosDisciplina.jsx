@@ -55,7 +55,7 @@ export const AlumnosDisciplina = ({ gimnasioId, ruta, disciplinaId, grados }) =>
               style={{ backgroundColor: a.grado.color || 'transparent' }}
             />
             <Link
-              to={`/gimnasios/${gimnasioId}/disciplinas/${disciplinaId}/alumnos/${a.usuario.id}`}
+              to={`/gimnasios/${gimnasioId}/alumnos/${a.usuario.id}`}
               className="flex-1 text-tinta underline"
             >
               {a.usuario.first_name} {a.usuario.last_name}

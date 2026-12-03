@@ -7,9 +7,15 @@ export const Alumnos = () => {
 
   return (
     <>
-      <h1 className="text-2xl font-bold text-tinta">Alumnos</h1>
-      <Miembros gimnasioId={gimnasioId} />
-      <Invitaciones gimnasioId={gimnasioId} roles={['alumno']} />
+      <h1 className="titulo">Alumnos</h1>
+      <div className="grid w-full items-start gap-4 lg:grid-cols-3">
+        <div className="lg:order-last">
+          <Invitaciones gimnasioId={gimnasioId} roles={['alumno']} />
+        </div>
+        <div className="lg:col-span-2">
+          <Miembros gimnasioId={gimnasioId} />
+        </div>
+      </div>
     </>
   )
 }

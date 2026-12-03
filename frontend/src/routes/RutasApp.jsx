@@ -16,13 +16,13 @@ import { Temario } from '../pages/Temario'
 import { Horario } from '../pages/Horario'
 import { Clase } from '../pages/Clase'
 import { Fichar } from '../pages/Fichar'
-import { Progreso } from '../pages/Progreso'
 import { Examenes } from '../pages/Examenes'
 import { Convocatoria } from '../pages/Convocatoria'
 import { Torneos } from '../pages/Torneos'
 import { Torneo } from '../pages/Torneo'
 import { Alumnos } from '../pages/Alumnos'
 import { Avisos } from '../pages/Avisos'
+import { FichaAlumno } from '../pages/FichaAlumno'
 
 export const RutasApp = () => {
   return (
@@ -42,10 +42,6 @@ export const RutasApp = () => {
           <Route path="/gimnasios/:gimnasioId/horario" element={<Horario />} />
           <Route path="/gimnasios/:gimnasioId/clases/:claseId" element={<Clase />} />
           <Route path="/gimnasios/:gimnasioId/fichar/:claseId/:codigo" element={<Fichar />} />
-          <Route
-            path="/gimnasios/:gimnasioId/disciplinas/:disciplinaId/alumnos/:usuarioId"
-            element={<Progreso />}
-          />
           <Route path="/gimnasios/:gimnasioId/examenes" element={<Examenes />} />
           <Route
             path="/gimnasios/:gimnasioId/convocatorias/:convocatoriaId"
@@ -55,6 +51,8 @@ export const RutasApp = () => {
           <Route path="/gimnasios/:gimnasioId/torneos/:torneoId" element={<Torneo />} />
           <Route path="/gimnasios/:gimnasioId/alumnos" element={<Alumnos />} />
           <Route path="/gimnasios/:gimnasioId/avisos" element={<Avisos />} />
+          <Route path="/gimnasios/:gimnasioId/alumnos/:usuarioId" element={<FichaAlumno />} />
+          <Route path="/gimnasios/:gimnasioId/progreso" element={<FichaAlumno />} />
           <Route path="/perfil" element={<Perfil />} />
         </Route>
       </Route>

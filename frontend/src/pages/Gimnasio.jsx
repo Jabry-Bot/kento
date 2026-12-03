@@ -3,7 +3,6 @@ import { useNavigate, useParams } from 'react-router'
 import { acceder } from '../api/cliente'
 import { AQuienAtender } from '../components/AQuienAtender'
 import { Amonestaciones } from '../components/Amonestaciones'
-import { MiProgreso } from '../components/MiProgreso'
 import { Panel } from '../components/Panel'
 
 export const Gimnasio = () => {
@@ -44,7 +43,6 @@ export const Gimnasio = () => {
 
       {esEntrenador && <Panel gimnasioId={gimnasioId} />}
       {esEntrenador && <AQuienAtender gimnasioId={gimnasioId} />}
-      <MiProgreso gimnasioId={gimnasioId} />
       {!esEntrenador && <Amonestaciones gimnasioId={gimnasioId} rol={gimnasio.rol} />}
 
       <button onClick={salir} className="text-tenue underline">

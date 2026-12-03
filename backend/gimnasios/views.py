@@ -491,3 +491,18 @@ def sala(request, gimnasio_id, sala_id):
         return Response({"error": "Ya existe una sala con ese nombre"}, status=400)
     sala_srz.save()
     return Response(sala_srz.data)
+
+
+@api_view(["GET"])
+@permission_classes([EsMiembro])
+def ficha_alumno(request, gimnasio_id, usuario_id):
+    es_alumno = request.membresia.rol == "alumno"
+    if es_alumno and usuario_id != request.user.id:
+        return Response({"error": "Solo puedes ver tu ficha"}, status=403)
+    membresia = request.membresia.gimnasio.alumnos().filter(usuario_id=usuario_id).first()
+    if not membresia:
+        return Response({"error": "Este alumno no es de este gimnasio"}, status=404)
+    if not es_alumno:
+        membresia.actualizar_riesgo()
+    ficha_srz = FichaAlumnoSerializer(membresia, context={"con_riesgo": not es_alumno})
+    return Response(ficha_srz.data)

@@ -9,6 +9,12 @@ const SECCIONES = [
     roles: TODOS,
   },
   {
+    ruta: 'progreso',
+    texto: 'Progreso',
+    trazo: 'M3 21h18M7 17v-5M12 17V7M17 17v-8',
+    roles: ['alumno'],
+  },
+  {
     ruta: 'alumnos',
     texto: 'Alumnos',
     trazo:

@@ -102,9 +102,12 @@ export const AQuienAtender = ({ gimnasioId }) => {
             <Avatar usuario={fila.usuario} />
             <div className="flex flex-1 flex-col gap-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-bold text-tinta">
+                <Link
+                  to={`/gimnasios/${gimnasioId}/alumnos/${fila.usuario.id}`}
+                  className="font-bold text-tinta hover:text-primario"
+                >
                   {fila.usuario.first_name} {fila.usuario.last_name}
-                </span>
+                </Link>
                 <span
                   className={`rounded-full px-2 py-0.5 text-xs font-bold ${NIVELES[fila.nivel].color}`}
                 >
@@ -130,14 +133,12 @@ export const AQuienAtender = ({ gimnasioId }) => {
               </p>
             </div>
             <div className="flex flex-wrap gap-3 text-sm">
-              {fila.cinturon && (
-                <Link
-                  to={`/gimnasios/${gimnasioId}/disciplinas/${fila.cinturon.disciplina}/alumnos/${fila.usuario.id}`}
-                  className="text-primario underline"
-                >
-                  Ver progreso
-                </Link>
-              )}
+              <Link
+                to={`/gimnasios/${gimnasioId}/alumnos/${fila.usuario.id}`}
+                className="text-primario underline"
+              >
+                Ver ficha
+              </Link>
               <button onClick={() => avisar(fila.usuario)} className="text-primario underline">
                 Enviar aviso
               </button>

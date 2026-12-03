@@ -40,47 +40,51 @@ export const EnviarAviso = ({ gimnasioId }) => {
     setMensaje(`Aviso enviado a ${datos.enviados} alumnos`)
     onResetForm()
   }
-  return (
-    <section className="flex w-full max-w-sm flex-col gap-3">
-      <h2 className="text-xl font-bold text-tinta">Enviar aviso</h2>
 
-      <form onSubmit={enviar} className="flex flex-col gap-2">
-        <select
-          name="alumno"
-          value={alumno}
-          onChange={onInputChange}
-          className="rounded border border-borde bg-superficie px-3 py-2"
-        >
-          <option value="">Todos los alumnos</option>
-          {alumnos.map((m) => (
-            <option key={m.id} value={m.usuario.id}>
-              {m.usuario.first_name} {m.usuario.last_name}
-            </option>
-          ))}
-        </select>
-        <input
-          name="titulo"
-          value={titulo}
-          onChange={onInputChange}
-          placeholder="Título"
-          maxLength={100}
-          required
-          className="rounded border border-borde bg-superficie px-3 py-2"
-        />
-        <textarea
-          name="texto"
-          value={texto}
-          onChange={onInputChange}
-          placeholder="Mensaje (opcional)"
-          maxLength={255}
-          rows={3}
-          className="rounded border border-borde bg-superficie px-3 py-2"
-        />
-        <button className="rounded bg-primario px-4 py-2 text-white">Enviar</button>
+  return (
+    <section className="tarjeta flex w-full flex-col gap-3">
+      <h2 className="subtitulo">Enviar aviso</h2>
+
+      <form onSubmit={enviar} className="flex flex-col gap-3">
+        <label className="etiqueta">
+          Para
+          <select name="alumno" value={alumno} onChange={onInputChange} className="campo">
+            <option value="">Todos los alumnos</option>
+            {alumnos.map((m) => (
+              <option key={m.id} value={m.usuario.id}>
+                {m.usuario.first_name} {m.usuario.last_name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="etiqueta">
+          Título
+          <input
+            name="titulo"
+            value={titulo}
+            onChange={onInputChange}
+            maxLength={100}
+            required
+            className="campo"
+          />
+        </label>
+        <label className="etiqueta">
+          Mensaje
+          <textarea
+            name="texto"
+            value={texto}
+            onChange={onInputChange}
+            placeholder="Opcional"
+            maxLength={255}
+            rows={4}
+            className="campo"
+          />
+        </label>
+        <button className="boton self-start">Enviar aviso</button>
       </form>
 
-      {mensaje && <p className="text-tinta">{mensaje}</p>}
-      {error && <p className="text-primario">{error}</p>}
+      {mensaje && <p className="text-sm text-green-700">{mensaje}</p>}
+      {error && <p className="text-sm text-primario">{error}</p>}
     </section>
   )
 }

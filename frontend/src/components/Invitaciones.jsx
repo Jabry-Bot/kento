@@ -52,91 +52,95 @@ export const Invitaciones = ({ gimnasioId, roles }) => {
   const enviadas = visibles.filter((i) => i.estado === 'enviada')
 
   return (
-    <section className="flex w-full max-w-sm flex-col gap-3">
-      <h2 className="text-xl font-bold text-tinta">Invitaciones</h2>
+    <section className="tarjeta flex w-full flex-col gap-4">
+      {pendientes.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <h2 className="subtitulo">Quieren unirse ({pendientes.length})</h2>
+          <ul className="flex flex-col divide-y divide-borde rounded-md border border-borde">
+            {pendientes.map((invitacion) => (
+              <li key={invitacion.id} className="flex flex-col gap-2 p-3">
+                <div>
+                  <p className="font-medium text-tinta">
+                    {invitacion.invitado.first_name} {invitacion.invitado.last_name}
+                  </p>
+                  <p className="text-sm text-tenue">
+                    {invitacion.email} · {invitacion.rol}
+                  </p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <button
+                    onClick={() => responder(invitacion, 'aceptada')}
+                    className="boton py-1.5 text-sm"
+                  >
+                    Aceptar
+                  </button>
+                  <button
+                    onClick={() => responder(invitacion, 'rechazada')}
+                    className="text-sm font-medium text-tenue hover:text-primario"
+                  >
+                    Rechazar
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
-      <form onSubmit={enviar} className="flex flex-col gap-2">
-        <input
-          type="email"
-          name="email"
-          value={email}
-          onChange={onInputChange}
-          placeholder="Email de la persona"
-          required
-          className="rounded border border-borde bg-superficie px-3 py-2"
-        />
-        <div className="flex gap-2">
-          {roles.length > 1 && (
-            <select
-              name="rol"
-              value={rol}
-              onChange={onInputChange}
-              className="flex-1 rounded border border-borde bg-superficie px-3 py-2"
-            >
+      <form onSubmit={enviar} className="flex flex-col gap-3">
+        <h2 className="subtitulo">Invitar</h2>
+        <label className="etiqueta">
+          Email
+          <input
+            type="email"
+            name="email"
+            value={email}
+            onChange={onInputChange}
+            placeholder="persona@correo.com"
+            required
+            className="campo"
+          />
+        </label>
+        {roles.length > 1 && (
+          <label className="etiqueta">
+            Rol
+            <select name="rol" value={rol} onChange={onInputChange} className="campo">
               {roles.map((r) => (
                 <option key={r} value={r}>
                   {r}
                 </option>
               ))}
             </select>
-          )}
-          <button className="rounded bg-primario px-4 py-2 text-white">Enviar</button>
-        </div>
+          </label>
+        )}
+        <button className="boton">Enviar invitación</button>
+        {error && <p className="text-sm text-primario">{error}</p>}
       </form>
 
-      {error && <p className="text-primario">{error}</p>}
-
-      {pendientes.length > 0 && <h3 className="font-bold text-tinta">Pendientes de aceptar</h3>}
-      <ul className="flex flex-col gap-2">
-        {pendientes.map((invitacion) => (
-          <li
-            key={invitacion.id}
-            className="flex items-center gap-3 rounded border border-borde bg-superficie p-3"
-          >
-            <div className="flex-1">
-              <p className="font-bold text-tinta">
-                {invitacion.invitado.first_name} {invitacion.invitado.last_name}
-              </p>
-              <p className="text-tenue">
-                {invitacion.email} - {invitacion.rol}
-              </p>
-            </div>
-            <button
-              onClick={() => responder(invitacion, 'aceptada')}
-              className="text-primario underline"
-            >
-              Aceptar
-            </button>
-            <button
-              onClick={() => responder(invitacion, 'rechazada')}
-              className="text-tenue underline"
-            >
-              Rechazar
-            </button>
-          </li>
-        ))}
-      </ul>
-
-      {enviadas.length > 0 && <h3 className="font-bold text-tinta">Enviadas</h3>}
-      <ul className="flex flex-col gap-2">
-        {enviadas.map((invitacion) => (
-          <li
-            key={invitacion.id}
-            className="flex items-center gap-3 rounded border border-borde bg-superficie p-3"
-          >
-            <div className="flex-1">
-              <p className="text-tinta">{invitacion.email}</p>
-              <p className="text-tenue">
-                {invitacion.rol} - caduca el{' '}
-                {new Date(invitacion.caduca).toLocaleDateString('es-ES')}
-              </p>
-            </div>
-            <button onClick={() => responder(invitacion)} className="text-primario underline">
-              Anular
-            </button>
-          </li>
-        ))}
-      </ul>
+      {enviadas.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <h3 className="text-sm font-bold text-tinta">Enviadas ({enviadas.length})</h3>
+          <ul className="flex flex-col divide-y divide-borde">
+            {enviadas.map((invitacion) => (
+              <li key={invitacion.id} className="flex items-center gap-3 py-2">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm text-tinta">{invitacion.email}</p>
+                  <p className="text-xs text-tenue">
+                    {invitacion.rol} · caduca el{' '}
+                    {new Date(invitacion.caduca).toLocaleDateString('es-ES')}
+                  </p>
+                </div>
+                <button
+                  onClick={() => responder(invitacion)}
+                  className="text-sm font-medium text-tenue hover:text-primario"
+                >
+                  Anular
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   )
 }

@@ -53,79 +53,82 @@ export const Amonestaciones = ({ gimnasioId, rol }) => {
     const resp = await acceder(ruta + `amonestaciones/${amonestacion.id}/`, { method: 'DELETE' })
     if (resp.ok) setAmonestaciones(amonestaciones.filter((a) => a.id !== amonestacion.id))
   }
+
   return (
-    <section className="flex w-full max-w-sm flex-col gap-3">
-      <h2 className="text-xl font-bold text-tinta">
-        {esEntrenador ? 'Amonestaciones' : 'Mis amonestaciones'}
-      </h2>
+    <section className="tarjeta flex w-full flex-col gap-3">
+      <h2 className="subtitulo">{esEntrenador ? 'Amonestaciones' : 'Mis amonestaciones'}</h2>
 
       {esEntrenador && (
-        <form onSubmit={poner} className="flex flex-col gap-2">
-          <select
-            name="alumno"
-            value={alumno}
-            onChange={onInputChange}
-            required
-            className="rounded border border-borde bg-superficie px-3 py-2"
-          >
-            <option value="">Elige un alumno</option>
-            {alumnos.map((m) => (
-              <option key={m.id} value={m.usuario.id}>
-                {m.usuario.first_name} {m.usuario.last_name}
-              </option>
-            ))}
-          </select>
-          <input
-            name="motivo"
-            value={motivo}
-            onChange={onInputChange}
-            placeholder="Motivo"
-            maxLength={255}
-            required
-            className="rounded border border-borde bg-superficie px-3 py-2"
-          />
-          <div className="flex gap-2">
-            <select
-              name="gravedad"
-              value={gravedad}
-              onChange={onInputChange}
-              className="flex-1 rounded border border-borde bg-superficie px-3 py-2"
-            >
-              <option value="leve">Leve</option>
-              <option value="grave">Grave</option>
+        <form onSubmit={poner} className="flex flex-col gap-3">
+          <label className="etiqueta">
+            Alumno
+            <select name="alumno" value={alumno} onChange={onInputChange} required className="campo">
+              <option value="">Elige uno</option>
+              {alumnos.map((m) => (
+                <option key={m.id} value={m.usuario.id}>
+                  {m.usuario.first_name} {m.usuario.last_name}
+                </option>
+              ))}
             </select>
-            <button className="rounded bg-primario px-4 py-2 text-white">Poner</button>
+          </label>
+          <label className="etiqueta">
+            Motivo
+            <input
+              name="motivo"
+              value={motivo}
+              onChange={onInputChange}
+              maxLength={255}
+              required
+              className="campo"
+            />
+          </label>
+          <div className="flex items-end gap-2">
+            <label className="etiqueta flex-1">
+              Gravedad
+              <select name="gravedad" value={gravedad} onChange={onInputChange} className="campo">
+                <option value="leve">Leve</option>
+                <option value="grave">Grave</option>
+              </select>
+            </label>
+            <button className="boton">Registrar</button>
           </div>
         </form>
       )}
 
-      {error && <p className="text-primario">{error}</p>}
+      {error && <p className="text-sm text-primario">{error}</p>}
 
-      {amonestaciones.length === 0 && <p className="text-tenue">No hay amonestaciones</p>}
+      {amonestaciones.length === 0 && <p className="text-sm text-tenue">No hay amonestaciones.</p>}
 
-      <ul className="flex flex-col gap-2">
+      <ul className="flex flex-col divide-y divide-borde">
         {amonestaciones.map((amonestacion) => (
-          <li
-            key={amonestacion.id}
-            className="flex items-start gap-3 rounded border border-borde bg-superficie p-3"
-          >
-            <div className="flex-1">
-              {esEntrenador && <p className="font-bold text-tinta">{amonestacion.alumno_nombre}</p>}
-              <p className="text-tinta">{amonestacion.motivo}</p>
-              <p className="text-tenue">
+          <li key={amonestacion.id} className="flex items-start gap-3 py-2.5">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                {esEntrenador && (
+                  <span className="font-medium text-tinta">{amonestacion.alumno_nombre}</span>
+                )}
                 <span
-                  className={amonestacion.gravedad === 'grave' ? 'font-bold text-primario' : ''}
+                  className={`chapa ${
+                    amonestacion.gravedad === 'grave'
+                      ? 'bg-red-100 text-red-800'
+                      : 'bg-fondo text-tenue'
+                  }`}
                 >
-                  {amonestacion.gravedad}
+                  {amonestacion.gravedad === 'grave' ? 'Grave' : 'Leve'}
                 </span>
-                {' - '}
+              </div>
+              <p className="text-sm text-tinta">{amonestacion.motivo}</p>
+              <p className="text-xs text-tenue">
                 {new Date(amonestacion.fecha).toLocaleDateString('es-ES')}
-                {amonestacion.autor_nombre && ` - ${amonestacion.autor_nombre}`}
+                {amonestacion.autor_nombre && ` · ${amonestacion.autor_nombre}`}
               </p>
             </div>
             {esEntrenador && (
-              <button onClick={() => borrar(amonestacion)} className="text-primario underline">
-                Borrar
+              <button
+                onClick={() => borrar(amonestacion)}
+                className="text-sm font-medium text-tenue hover:text-primario"
+              >
+                Quitar
               </button>
             )}
           </li>
