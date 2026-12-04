@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
+import { Badge, Button, Popover } from '@heroui/react'
 import { acceder } from '../api/cliente'
 
 export const Campana = () => {
@@ -33,61 +34,70 @@ export const Campana = () => {
   }
 
   return (
-    <div className="relative">
-      <button
-        onClick={() => setAbierta(!abierta)}
-        aria-label="Notificaciones"
-        className="relative text-tinta"
-      >
-        <svg
-          viewBox="0 0 24 24"
-          className="h-6 w-6"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-        >
-          <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
-          <path d="M13.7 21a2 2 0 0 1-3.4 0" />
-        </svg>
+    <Popover isOpen={abierta} onOpenChange={setAbierta}>
+      <Badge.Anchor>
+        <Button isIconOnly variant="ghost" aria-label="Notificaciones">
+          <svg
+            viewBox="0 0 24 24"
+            className="h-5 w-5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+            <path d="M13.7 21a2 2 0 0 1-3.4 0" />
+          </svg>
+        </Button>
         {noLeidas > 0 && (
-          <span className="absolute -top-1 -right-2 rounded-full bg-primario px-1.5 text-xs text-white">
+          <Badge color="danger" size="sm">
             {noLeidas}
-          </span>
+          </Badge>
         )}
-      </button>
+      </Badge.Anchor>
 
-      {abierta && (
-        // absolute: se abre encima de la página, debajo de la campana, sin mover nada.
-        <div className="absolute right-0 z-10 mt-2 flex w-80 max-w-[90vw] flex-col gap-2 rounded border border-borde bg-superficie p-3 shadow">
-          <div className="flex items-center justify-between">
-            <p className="font-bold text-tinta">Notificaciones</p>
+      <Popover.Content placement="bottom end" className="w-80 max-w-[90vw]">
+        <Popover.Dialog className="flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <Popover.Heading className="font-bold text-tinta">Notificaciones</Popover.Heading>
             {noLeidas > 0 && (
-              <button onClick={leerTodas} className="text-sm text-primario underline">
-                Marcar todas como leídas
+              <button onClick={leerTodas} className="text-sm font-medium text-primario">
+                Marcar como leídas
               </button>
             )}
           </div>
 
-          {lista.length === 0 && <p className="text-tenue">No tienes notificaciones</p>}
+          {lista.length === 0 && <p className="text-sm text-tenue">No tienes notificaciones</p>}
 
           <ul className="flex max-h-96 flex-col gap-1 overflow-y-auto">
             {lista.map((notificacion) => (
               <li key={notificacion.id}>
                 <button
                   onClick={() => abrir(notificacion)}
-                  className={`w-full rounded p-2 text-left hover:bg-fondo ${notificacion.leida ? '' : 'font-bold'}`}
+                  className="flex w-full gap-3 rounded-xl p-2 text-left hover:bg-elevada"
                 >
-                  <p className="text-tinta">{notificacion.titulo}</p>
-                  {notificacion.texto && <p className="text-sm text-tenue">{notificacion.texto}</p>}
-                  <p className="text-xs text-tenue">
-                    {new Date(notificacion.fecha).toLocaleString('es-ES')}
-                  </p>
+                  <span
+                    className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
+                      notificacion.leida ? 'bg-transparent' : 'bg-primario'
+                    }`}
+                  />
+                  <span className="flex flex-col">
+                    <span className="font-medium text-tinta">{notificacion.titulo}</span>
+                    {notificacion.texto && (
+                      <span className="text-sm text-tenue">{notificacion.texto}</span>
+                    )}
+                    <span className="text-xs text-tenue">
+                      {new Date(notificacion.fecha).toLocaleString('es-ES')}
+                    </span>
+                  </span>
                 </button>
               </li>
             ))}
           </ul>
-        </div>
-      )}
-    </div>
+        </Popover.Dialog>
+      </Popover.Content>
+    </Popover>
   )
 }

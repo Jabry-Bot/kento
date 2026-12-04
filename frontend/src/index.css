@@ -1,44 +1,68 @@
 @import 'tailwindcss';
+@import '@heroui/styles';
 
-/*Los colores son inspirados de una web de un cliente del trabajo*/
-/*Son aproximaciones de como quiero que quede*/
 @theme {
-  --color-primario: #c4321a;
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
 
-  --color-secundario: #15171c;
+  --color-primario: #e0362c;
 
-  --color-fondo: #f4f4f1;
+  --color-secundario: #1b1c1f;
 
-  --color-superficie: #ffffff;
+  --color-fondo: #101113;
 
-  --color-tinta: #15171c;
+  --color-superficie: #18191c;
 
-  --color-tenue: #5b6170;
+  --color-elevada: #222327;
 
-  --color-borde: #e3e4e0;
+  --color-tinta: #f2f2f3;
+
+  --color-tenue: #8e9099;
+
+  --color-borde: #26282c;
+}
+
+.dark {
+  --background: var(--color-fondo);
+  --foreground: var(--color-tinta);
+  --surface: var(--color-superficie);
+  --surface-foreground: var(--color-tinta);
+  --surface-secondary: var(--color-elevada);
+  --muted: var(--color-tenue);
+  --border: var(--color-borde);
+  --separator: var(--color-borde);
+  --default: var(--color-elevada);
+  --default-foreground: var(--color-tinta);
+  --field-background: var(--color-elevada);
+  --accent: var(--color-primario);
+  --accent-foreground: #ffffff;
+  --radius: 0.875rem;
+}
+
+body {
+  @apply bg-fondo font-sans text-tinta antialiased;
 }
 
 @layer components {
   .titulo {
-    @apply text-2xl font-bold text-tinta;
+    @apply text-3xl font-extrabold tracking-tight text-tinta;
   }
   .subtitulo {
     @apply text-lg font-bold text-tinta;
   }
   .tarjeta {
-    @apply rounded-lg border border-borde bg-superficie p-4;
+    @apply rounded-3xl bg-superficie p-5;
   }
   .boton {
-    @apply inline-flex items-center justify-center gap-2 rounded-md bg-primario px-4 py-2 font-medium text-white hover:bg-primario/90 disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-primario px-5 py-2.5 font-semibold text-white hover:bg-primario/90 disabled:opacity-50;
   }
   .boton-secundario {
-    @apply inline-flex items-center justify-center gap-2 rounded-md border border-borde bg-superficie px-4 py-2 font-medium text-tinta hover:bg-fondo;
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-elevada px-5 py-2.5 font-semibold text-tinta hover:bg-borde;
   }
   .campo {
-    @apply w-full rounded-md border border-borde bg-superficie px-3 py-2 text-base font-normal text-tinta focus:border-primario focus:outline-none;
+    @apply w-full rounded-xl border border-transparent bg-elevada px-3.5 py-2.5 text-base font-normal text-tinta placeholder:text-tenue focus:border-primario focus:outline-none;
   }
   .etiqueta {
-    @apply flex flex-col gap-1 text-sm font-medium text-tenue;
+    @apply flex flex-col gap-1.5 text-sm font-medium text-tenue;
   }
   .chapa {
     @apply inline-block rounded-full px-2.5 py-0.5 text-xs font-bold whitespace-nowrap;

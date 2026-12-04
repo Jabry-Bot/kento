@@ -14,17 +14,17 @@ export const BarraInferior = ({ secciones }) => {
   return (
     <>
       {abierta && (
-        <div className="fixed inset-0 z-30 bg-black/40 md:hidden" onClick={cerrar}>
+        <div className="fixed inset-0 z-30 bg-black/60 md:hidden" onClick={cerrar}>
           <nav
             onClick={(e) => e.stopPropagation()}
-            className="absolute inset-x-0 bottom-16 flex flex-col gap-1 rounded-t-xl bg-secundario p-3"
+            className="absolute inset-x-0 bottom-16 flex flex-col gap-1 rounded-t-3xl border-t border-borde bg-superficie p-3"
           >
             {resto.map((seccion) => (
               <EnlaceMenu key={seccion.a} seccion={seccion} alPulsar={cerrar} />
             ))}
             <button
               onClick={logout}
-              className="flex items-center gap-3 rounded-md px-3 py-2 font-medium text-white/70"
+              className="flex items-center gap-3 rounded-xl px-3 py-2.5 font-medium text-tenue"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -44,7 +44,7 @@ export const BarraInferior = ({ secciones }) => {
         </div>
       )}
 
-      <nav className="fixed inset-x-0 bottom-0 z-40 flex h-16 bg-secundario md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-40 flex h-16 border-t border-borde bg-fondo/90 backdrop-blur md:hidden">
         {principales.map((seccion) => (
           <NavLink
             key={seccion.a}
@@ -53,7 +53,7 @@ export const BarraInferior = ({ secciones }) => {
             onClick={cerrar}
             className={({ isActive }) =>
               `flex flex-1 flex-col items-center justify-center gap-1 text-xs ${
-                isActive ? 'text-primario' : 'text-white/70'
+                isActive ? 'text-primario' : 'text-tenue'
               }`
             }
           >
@@ -75,7 +75,7 @@ export const BarraInferior = ({ secciones }) => {
         <button
           onClick={() => setAbierta(!abierta)}
           className={`flex flex-1 flex-col items-center justify-center gap-1 text-xs ${
-            abierta ? 'text-primario' : 'text-white/70'
+            abierta ? 'text-primario' : 'text-tenue'
           }`}
         >
           <svg

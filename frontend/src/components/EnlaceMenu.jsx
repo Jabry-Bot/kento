@@ -6,8 +6,8 @@ export const EnlaceMenu = ({ seccion, alPulsar }) => (
     end={seccion.fin}
     onClick={alPulsar}
     className={({ isActive }) =>
-      `flex items-center gap-3 rounded-md px-3 py-2 font-medium ${
-        isActive ? 'bg-primario text-white' : 'text-white/70 hover:bg-white/10 hover:text-white'
+      `flex items-center gap-3 rounded-xl px-3 py-2.5 font-medium ${
+        isActive ? 'bg-elevada text-tinta' : 'text-tenue hover:bg-superficie hover:text-tinta'
       }`
     }
   >

@@ -63,6 +63,7 @@ export const Horario = () => {
   }, [ruta, semana, cambios])
 
   const esEntrenador = rol && rol !== 'alumno'
+  const enCurso = rol === 'alumno' && clases.find((clase) => clase.abierta)
   const deHoy = hoy()
   const dias = NOMBRES.map((_, posicion) => moverDias(lunesDe(semana), posicion))
   const diaVisible = elegido ?? Math.max(dias.indexOf(deHoy), 0)
@@ -120,11 +121,14 @@ export const Horario = () => {
         </>
       )
 
-    if (esEntrenador && !clase.cancelada) {
+    const destino = esEntrenador
+      ? `/gimnasios/${gimnasioId}/clases/${clase.id}`
+      : `/gimnasios/${gimnasioId}/clases/${clase.id}/escanear`
+    if ((esEntrenador || clase.abierta) && !clase.cancelada) {
       return (
         <Link
           key={clase.id}
-          to={`/gimnasios/${gimnasioId}/clases/${clase.id}`}
+          to={destino}
           state={{ clase }}
           title={resumen}
           style={estilo}
@@ -184,6 +188,23 @@ export const Horario = () => {
         </div>
       </div>
 
+      {enCurso && (
+        <Link
+          to={`/gimnasios/${gimnasioId}/clases/${enCurso.id}/escanear`}
+          state={{ clase: enCurso }}
+          className="tarjeta flex w-full items-center justify-between gap-3 hover:border-tinta"
+        >
+          <div>
+            <p className="text-sm text-tenue">Clase en curso</p>
+            <p className="font-bold text-tinta">
+              {enCurso.disciplina_nombre} · {enCurso.hora_inicio.slice(0, 5)}–
+              {enCurso.hora_fin.slice(0, 5)}
+            </p>
+          </div>
+          <span className="boton">Fichar</span>
+        </Link>
+      )}
+
       {creando && (
         <FormularioHorario
           gimnasioId={gimnasioId}
@@ -200,7 +221,7 @@ export const Horario = () => {
             key={dia}
             onClick={() => setElegido(posicion)}
             className={`flex flex-col items-center rounded-md py-1.5 text-xs font-medium ${
-              posicion === diaVisible ? 'bg-secundario text-white' : 'bg-superficie text-tinta'
+              posicion === diaVisible ? 'bg-primario text-white' : 'bg-superficie text-tinta'
             }`}
           >
             {NOMBRES[posicion]}
@@ -257,7 +278,7 @@ export const Horario = () => {
               <div
                 key={dia}
                 className={`relative border-l border-borde ${posicion === diaVisible ? 'block' : 'hidden md:block'} ${
-                  dia === deHoy ? 'bg-red-50/30' : ''
+                  dia === deHoy ? 'bg-primario/5' : ''
                 }`}
                 style={{ height: alto }}
               >

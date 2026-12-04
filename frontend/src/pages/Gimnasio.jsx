@@ -45,7 +45,10 @@ export const Gimnasio = () => {
       {esEntrenador && <AQuienAtender gimnasioId={gimnasioId} />}
       {!esEntrenador && <Amonestaciones gimnasioId={gimnasioId} rol={gimnasio.rol} />}
 
-      <button onClick={salir} className="text-tenue underline">
+      <button
+        onClick={salir}
+        className="text-white bg-primario rounded-full px-3 py-0.5 hover:bg-amber-700 hover:text-grey"
+      >
         Salir del gimnasio
       </button>
       {error && <p className="text-primario">{error}</p>}
