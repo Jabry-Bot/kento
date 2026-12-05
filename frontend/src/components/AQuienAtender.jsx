@@ -1,21 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
+import { Avatar, Button, Card, Chip, Tabs } from '@heroui/react'
 import { acceder } from '../api/cliente'
 import { dia } from '../utils/fecha'
 
-const NIVELES = {
-  alto: { texto: 'Alto', color: 'bg-primario text-white' },
-  medio: { texto: 'Medio', color: 'bg-amber-100 text-amber-800' },
-}
-
-const Avatar = ({ usuario }) =>
-  usuario.foto ? (
-    <img src={usuario.foto} alt="" className="h-11 w-11 rounded-full object-cover" />
-  ) : (
-    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-secundario font-bold text-white">
-      {usuario.first_name[0]}
-    </span>
-  )
+const NIVELES = { alto: 'Alto', medio: 'Medio' }
 
 export const AQuienAtender = ({ gimnasioId }) => {
   const ruta = `/api/gimnasios/${gimnasioId}/riesgo/`
@@ -59,119 +48,122 @@ export const AQuienAtender = ({ gimnasioId }) => {
     if (resp.ok) setMensaje(`Aviso enviado a ${usuario.first_name}`)
   }
 
-  const pestanas = [
-    { clave: 'riesgo', texto: `En riesgo (${datos.en_riesgo.length})` },
-    { clave: 'motivados', texto: `Motivados (${datos.motivados.length})` },
-  ]
+  const foto = (usuario) => (
+    <Avatar>
+      <Avatar.Image src={usuario.foto} alt="" />
+      <Avatar.Fallback>{usuario.first_name[0]}</Avatar.Fallback>
+    </Avatar>
+  )
 
   return (
-    <section className="flex w-full flex-col gap-3">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <h2 className="text-xl font-bold text-tinta">A quién atender hoy</h2>
-        <p className="text-sm text-tenue">
+    <Card className="w-full">
+      <Card.Header className="flex-row flex-wrap items-end justify-between gap-2">
+        <Card.Title className="text-xl font-bold">A quién atender hoy</Card.Title>
+        <Card.Description>
           {datos.alto} en riesgo alto · {datos.medio} en riesgo medio
-        </p>
-      </div>
+        </Card.Description>
+      </Card.Header>
 
-      <div className="flex gap-2">
-        {pestanas.map((p) => (
-          <button
-            key={p.clave}
-            onClick={() => setPestana(p.clave)}
-            className={`rounded-full px-4 py-1 text-sm font-medium ${
-              pestana === p.clave ? 'bg-secundario text-white' : 'bg-superficie text-tinta'
-            }`}
-          >
-            {p.texto}
-          </button>
-        ))}
-      </div>
-      {mensaje && <p className="text-sm text-green-700">{mensaje}</p>}
+      <Card.Content>
+        {mensaje && <p className="text-sm text-green-400">{mensaje}</p>}
 
-      {pestana === 'riesgo' && datos.en_riesgo.length === 0 && (
-        <p className="rounded-lg border border-borde bg-superficie p-4 text-tenue">
-          Nadie en riesgo ahora mismo.
-        </p>
-      )}
-      {pestana === 'riesgo' &&
-        datos.en_riesgo.map((fila) => (
-          <article
-            key={fila.usuario.id}
-            className="flex flex-col gap-3 rounded-lg border border-borde bg-superficie p-4 sm:flex-row sm:items-center"
-          >
-            <Avatar usuario={fila.usuario} />
-            <div className="flex flex-1 flex-col gap-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <Link
-                  to={`/gimnasios/${gimnasioId}/alumnos/${fila.usuario.id}`}
-                  className="font-bold text-tinta hover:text-primario"
-                >
-                  {fila.usuario.first_name} {fila.usuario.last_name}
-                </Link>
-                <span
-                  className={`rounded-full px-2 py-0.5 text-xs font-bold ${NIVELES[fila.nivel].color}`}
-                >
-                  {NIVELES[fila.nivel].texto} · {fila.puntuacion}
-                </span>
-                {fila.cinturon && (
-                  <span className="flex items-center gap-1 text-sm text-tenue">
-                    <span
-                      className="h-3 w-3 rounded-full border border-borde"
-                      style={{
-                        backgroundColor: fila.cinturon.color || 'transparent',
-                      }}
-                    />
-                    {fila.cinturon.nombre}
-                  </span>
-                )}
-              </div>
-              <p className="text-sm text-tinta">{Object.values(fila.motivos).join(' · ')}</p>
-              <p className="text-sm text-tenue">
-                {fila.ultima_clase
-                  ? `Última clase: ${dia(fila.ultima_clase)}`
-                  : 'Aún no ha venido a ninguna clase'}
+        <Tabs selectedKey={pestana} onSelectionChange={setPestana}>
+          <Tabs.ListContainer>
+            <Tabs.List aria-label="Alumnos a atender">
+              <Tabs.Tab id="riesgo">
+                En riesgo ({datos.en_riesgo.length})
+                <Tabs.Indicator />
+              </Tabs.Tab>
+              <Tabs.Tab id="motivados">
+                Motivados ({datos.motivados.length})
+                <Tabs.Indicator />
+              </Tabs.Tab>
+            </Tabs.List>
+          </Tabs.ListContainer>
+
+          <Tabs.Panel id="riesgo" className="flex flex-col divide-y divide-borde">
+            {datos.en_riesgo.length === 0 && (
+              <p className="py-4 text-tenue">Nadie en riesgo ahora mismo.</p>
+            )}
+            {datos.en_riesgo.map((fila) => (
+              <article key={fila.usuario.id} className="flex gap-3 py-4">
+                {foto(fila.usuario)}
+                <div className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-center">
+                  <div className="flex min-w-0 flex-1 flex-col gap-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Link
+                        to={`/gimnasios/${gimnasioId}/alumnos/${fila.usuario.id}`}
+                        className="font-semibold text-tinta hover:text-primario"
+                      >
+                        {fila.usuario.first_name} {fila.usuario.last_name}
+                      </Link>
+                      <Chip
+                        size="sm"
+                        variant="soft"
+                        color={fila.nivel === 'alto' ? 'danger' : 'warning'}
+                      >
+                        {NIVELES[fila.nivel]} · {fila.puntuacion}
+                      </Chip>
+                      {fila.cinturon && (
+                        <span className="flex items-center gap-1 text-sm text-tenue">
+                          <span
+                            className="h-3 w-3 rounded-full border border-borde"
+                            style={{ backgroundColor: fila.cinturon.color || 'transparent' }}
+                          />
+                          {fila.cinturon.nombre}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-sm text-tinta/80">
+                      {Object.values(fila.motivos).join(' · ')}
+                    </p>
+                    <p className="text-xs text-tenue">
+                      {fila.ultima_clase
+                        ? `Última clase: ${dia(fila.ultima_clase)}`
+                        : 'Aún no ha venido a ninguna clase'}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Button size="sm" variant="secondary" onPress={() => avisar(fila.usuario)}>
+                      Enviar aviso
+                    </Button>
+                    <Button size="sm" variant="ghost" onPress={() => atender(fila)}>
+                      Atendido
+                    </Button>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </Tabs.Panel>
+
+          <Tabs.Panel id="motivados" className="flex flex-col divide-y divide-borde">
+            {datos.motivados.length === 0 && (
+              <p className="py-4 text-tenue">
+                Nadie tiene un examen cerca ni está listo para el siguiente cinturón.
               </p>
-            </div>
-            <div className="flex flex-wrap gap-3 text-sm">
-              <Link
-                to={`/gimnasios/${gimnasioId}/alumnos/${fila.usuario.id}`}
-                className="text-primario underline"
-              >
-                Ver ficha
-              </Link>
-              <button onClick={() => avisar(fila.usuario)} className="text-primario underline">
-                Enviar aviso
-              </button>
-              <button onClick={() => atender(fila)} className="text-tenue underline">
-                Marcar atendido
-              </button>
-            </div>
-          </article>
-        ))}
-
-      {pestana === 'motivados' && datos.motivados.length === 0 && (
-        <p className="rounded-lg border border-borde bg-superficie p-4 text-tenue">
-          Nadie tiene un examen cerca ni está listo para el siguiente cinturón.
-        </p>
-      )}
-      {pestana === 'motivados' &&
-        datos.motivados.map((fila) => (
-          <article
-            key={fila.usuario.id}
-            className="flex items-center gap-3 rounded-lg border border-borde bg-superficie p-4"
-          >
-            <Avatar usuario={fila.usuario} />
-            <div className="flex flex-1 flex-col">
-              <span className="font-bold text-tinta">
-                {fila.usuario.first_name} {fila.usuario.last_name}
-              </span>
-              <span className="text-sm text-tenue">{fila.clases_semana} clases esta semana</span>
-            </div>
-            <span className="rounded-full bg-green-100 px-3 py-1 text-sm font-medium text-green-800">
-              {fila.texto}
-            </span>
-          </article>
-        ))}
-    </section>
+            )}
+            {datos.motivados.map((fila) => (
+              <article key={fila.usuario.id} className="flex items-center gap-3 py-4">
+                {foto(fila.usuario)}
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <Link
+                    to={`/gimnasios/${gimnasioId}/alumnos/${fila.usuario.id}`}
+                    className="font-semibold text-tinta hover:text-primario"
+                  >
+                    {fila.usuario.first_name} {fila.usuario.last_name}
+                  </Link>
+                  <span className="text-sm text-tenue">
+                    {fila.clases_semana} clases esta semana
+                  </span>
+                </div>
+                <Chip variant="soft" color="success">
+                  {fila.texto}
+                </Chip>
+              </article>
+            ))}
+          </Tabs.Panel>
+        </Tabs>
+      </Card.Content>
+    </Card>
   )
 }

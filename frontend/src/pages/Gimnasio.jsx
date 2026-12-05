@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
+import { AlertDialog, Button } from '@heroui/react'
 import { acceder } from '../api/cliente'
 import { AQuienAtender } from '../components/AQuienAtender'
 import { Amonestaciones } from '../components/Amonestaciones'
@@ -25,8 +26,6 @@ export const Gimnasio = () => {
   const esEntrenador = gimnasio.rol !== 'alumno'
 
   const salir = async () => {
-    if (!window.confirm(`¿Salir de ${gimnasio.nombre}?`)) return
-
     const resp = await acceder(`/api/gimnasios/${gimnasioId}/salir/`, { method: 'POST' })
 
     if (!resp.ok) {
@@ -39,18 +38,40 @@ export const Gimnasio = () => {
 
   return (
     <>
-      <h1 className="text-2xl font-bold text-tinta">{gimnasio.nombre}</h1>
+      <div>
+        <p className="capitalize text-tenue">{gimnasio.rol}</p>
+        <h1 className="titulo text-4xl">{gimnasio.nombre}</h1>
+      </div>
 
       {esEntrenador && <Panel gimnasioId={gimnasioId} />}
       {esEntrenador && <AQuienAtender gimnasioId={gimnasioId} />}
       {!esEntrenador && <Amonestaciones gimnasioId={gimnasioId} rol={gimnasio.rol} />}
 
-      <button
-        onClick={salir}
-        className="text-white bg-primario rounded-full px-3 py-0.5 hover:bg-amber-700 hover:text-grey"
-      >
-        Salir del gimnasio
-      </button>
+      <AlertDialog>
+        <Button variant="danger-soft" size="sm">
+          Salir del gimnasio
+        </Button>
+        <AlertDialog.Backdrop>
+          <AlertDialog.Container>
+            <AlertDialog.Dialog className="sm:max-w-sm">
+              <AlertDialog.Header>
+                <AlertDialog.Heading>¿Salir de {gimnasio.nombre}?</AlertDialog.Heading>
+              </AlertDialog.Header>
+              <AlertDialog.Body>
+                <p>Dejarás de ver sus clases, avisos y torneos.</p>
+              </AlertDialog.Body>
+              <AlertDialog.Footer>
+                <Button slot="close" variant="tertiary">
+                  Cancelar
+                </Button>
+                <Button slot="close" variant="danger" onPress={salir}>
+                  Salir
+                </Button>
+              </AlertDialog.Footer>
+            </AlertDialog.Dialog>
+          </AlertDialog.Container>
+        </AlertDialog.Backdrop>
+      </AlertDialog>
       {error && <p className="text-primario">{error}</p>}
     </>
   )

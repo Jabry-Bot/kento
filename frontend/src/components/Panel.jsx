@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Card } from '@heroui/react'
 import { acceder } from '../api/cliente'
 import { diaCorto } from '../utils/fecha'
 
@@ -34,7 +35,7 @@ export const Panel = ({ gimnasioId }) => {
         cambio === null
           ? 'Sin datos de la semana anterior'
           : `${cambio >= 0 ? '+' : ''}${cambio} % frente a la anterior`,
-      color: cambio !== null && cambio < 0 ? 'text-primario' : 'text-green-700',
+      color: cambio !== null && cambio < 0 ? 'text-primario' : 'text-green-400',
     },
     {
       valor: examen ? diaCorto(examen.fecha) : 'Sin fecha',
@@ -46,13 +47,15 @@ export const Panel = ({ gimnasioId }) => {
   ]
 
   return (
-    <section className="grid w-full gap-3 sm:grid-cols-3">
+    <section className="grid w-full gap-4 sm:grid-cols-3">
       {cifras.map((cifra) => (
-        <div key={cifra.texto} className="rounded-lg border border-borde bg-superficie p-4">
-          <p className="text-sm text-tenue">{cifra.texto}</p>
-          <p className="text-3xl font-bold text-tinta">{cifra.valor}</p>
-          <p className={`text-sm ${cifra.color ?? 'text-tenue'}`}>{cifra.detalle}</p>
-        </div>
+        <Card key={cifra.texto}>
+          <Card.Content className="gap-1">
+            <p className="text-sm text-tenue">{cifra.texto}</p>
+            <p className="text-4xl font-extrabold tracking-tight text-tinta">{cifra.valor}</p>
+            <p className={`text-sm ${cifra.color ?? 'text-tenue'}`}>{cifra.detalle}</p>
+          </Card.Content>
+        </Card>
       ))}
     </section>
   )
