@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useOutletContext, useParams } from 'react-router'
+import { Avatar, Card, Chip } from '@heroui/react'
 import { acceder } from '../api/cliente'
 import { ObjetivosDisciplina } from '../components/ObjetivosDisciplina'
 import { useSesion } from '../stores/useSesion'
@@ -16,8 +17,8 @@ const MOTIVOS = {
 }
 
 const NIVELES = {
-  alto: 'bg-primario text-white',
-  medio: 'bg-amber-100 text-amber-800',
+  alto: 'danger',
+  medio: 'warning',
 }
 
 export const FichaAlumno = () => {
@@ -65,7 +66,9 @@ export const FichaAlumno = () => {
     {
       titulo: 'Combates',
       valor: `${combates.victorias} – ${combates.derrotas}`,
-      detalle: disputados ? `victorias y derrotas en ${disputados} combates` : 'Sin combates todavía',
+      detalle: disputados
+        ? `victorias y derrotas en ${disputados} combates`
+        : 'Sin combates todavía',
     },
   ]
   if (riesgo) {
@@ -101,15 +104,12 @@ export const FichaAlumno = () => {
       )}
 
       <section className="flex w-full flex-wrap items-center gap-4">
-        {usuario.foto ? (
-          <img src={usuario.foto} alt="" className="h-20 w-20 rounded-full object-cover" />
-        ) : (
-          <span className="flex h-20 w-20 items-center justify-center rounded-full bg-secundario text-3xl font-bold text-white">
-            {usuario.first_name[0]}
-          </span>
-        )}
+        <Avatar color="accent" className="size-20">
+          {usuario.foto && <Avatar.Image src={usuario.foto} alt="" />}
+          <Avatar.Fallback className="text-3xl">{usuario.first_name[0]}</Avatar.Fallback>
+        </Avatar>
         <div className="min-w-0 flex-1">
-          <h1 className="titulo">
+          <h1 className="titulo text-4xl">
             {usuario.first_name} {usuario.last_name}
           </h1>
           <p className="text-tenue">{usuario.email}</p>
@@ -119,19 +119,21 @@ export const FichaAlumno = () => {
           </p>
         </div>
         {riesgo && riesgo.nivel !== 'bajo' && (
-          <span className={`chapa ${NIVELES[riesgo.nivel]}`}>
+          <Chip color={NIVELES[riesgo.nivel]} variant="soft">
             Riesgo {riesgo.nivel} · {riesgo.puntuacion}
-          </span>
+          </Chip>
         )}
       </section>
 
-      <div className={`grid w-full gap-3 ${riesgo ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
+      <div className={`grid w-full gap-4 ${riesgo ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
         {cifras.map((cifra) => (
-          <div key={cifra.titulo} className="tarjeta flex flex-col gap-1">
-            <p className="text-sm text-tenue">{cifra.titulo}</p>
-            <p className="text-2xl font-bold text-tinta">{cifra.valor}</p>
-            <p className="text-sm text-tenue">{cifra.detalle}</p>
-          </div>
+          <Card key={cifra.titulo}>
+            <Card.Content className="gap-1">
+              <p className="text-sm text-tenue">{cifra.titulo}</p>
+              <p className="text-3xl font-extrabold tracking-tight text-tinta">{cifra.valor}</p>
+              <p className="text-sm text-tenue">{cifra.detalle}</p>
+            </Card.Content>
+          </Card>
         ))}
       </div>
 
@@ -163,7 +165,7 @@ export const FichaAlumno = () => {
                   style={{ backgroundColor: grado.color || 'transparent' }}
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="font-medium text-tinta">
+                  <p className="font-semibold text-tinta">
                     {grado.grado}{' '}
                     <span className="font-normal text-tenue">· {grado.disciplina}</span>
                   </p>
@@ -183,15 +185,13 @@ export const FichaAlumno = () => {
           <ul className="flex flex-col divide-y divide-borde">
             {alumno.amonestaciones.map((amonestacion) => (
               <li key={amonestacion.id} className="flex items-start gap-3 py-2.5">
-                <span
-                  className={`chapa ${
-                    amonestacion.gravedad === 'grave'
-                      ? 'bg-red-100 text-red-800'
-                      : 'bg-fondo text-tenue'
-                  }`}
+                <Chip
+                  size="sm"
+                  variant="soft"
+                  color={amonestacion.gravedad === 'grave' ? 'danger' : 'default'}
                 >
                   {amonestacion.gravedad === 'grave' ? 'Grave' : 'Leve'}
-                </span>
+                </Chip>
                 <p className="flex-1 text-sm text-tinta">{amonestacion.motivo}</p>
                 <span className="text-sm text-tenue">{dia(amonestacion.fecha)}</span>
               </li>

@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
+import { AlertDialog, Button, Chip, ProgressBar } from '@heroui/react'
 import { acceder, primerError } from '../api/cliente'
 
 const ESTADOS = {
-  superado: { texto: 'Superado', color: 'bg-green-100 text-green-800' },
-  en_progreso: { texto: 'En progreso', color: 'bg-amber-100 text-amber-800' },
-  pendiente: { texto: 'Pendiente', color: 'bg-fondo text-tenue' },
+  superado: { texto: 'Superado', color: 'bg-green-500/15 text-green-400' },
+  en_progreso: { texto: 'En progreso', color: 'bg-amber-500/15 text-amber-400' },
+  pendiente: { texto: 'Pendiente', color: 'bg-elevada text-tenue' },
 }
 
 export const ObjetivosDisciplina = ({ gimnasioId, disciplina, usuarioId, editable, alSubir }) => {
@@ -46,7 +47,6 @@ export const ObjetivosDisciplina = ({ gimnasioId, disciplina, usuarioId, editabl
   }
 
   const ascender = async () => {
-    if (!window.confirm(`¿Subir a ${progreso.siguiente}?`)) return
     if (await enviar(`${ruta}ascender/`, { method: 'POST' })) alSubir()
   }
 
@@ -68,33 +68,55 @@ export const ObjetivosDisciplina = ({ gimnasioId, disciplina, usuarioId, editabl
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {progreso.listo && (
-            <span className="chapa bg-green-100 text-green-800">
+            <Chip color="success" variant="soft">
               Listo para {progreso.siguiente}
-            </span>
+            </Chip>
           )}
           {subirAMano && (
-            <button onClick={ascender} className="boton py-1.5 text-sm">
-              Subir a {progreso.siguiente}
-            </button>
+            <AlertDialog>
+              <Button size="sm">Subir a {progreso.siguiente}</Button>
+              <AlertDialog.Backdrop>
+                <AlertDialog.Container>
+                  <AlertDialog.Dialog className="sm:max-w-sm">
+                    <AlertDialog.Header>
+                      <AlertDialog.Heading>¿Subir a {progreso.siguiente}?</AlertDialog.Heading>
+                    </AlertDialog.Header>
+                    <AlertDialog.Body>
+                      <p>Quedará en su historial de grados como decisión del entrenador.</p>
+                    </AlertDialog.Body>
+                    <AlertDialog.Footer>
+                      <Button slot="close" variant="tertiary">
+                        Cancelar
+                      </Button>
+                      <Button slot="close" onPress={ascender}>
+                        Subir
+                      </Button>
+                    </AlertDialog.Footer>
+                  </AlertDialog.Dialog>
+                </AlertDialog.Container>
+              </AlertDialog.Backdrop>
+            </AlertDialog>
           )}
         </div>
       </div>
 
       {total > 0 && (
-        <div className="flex flex-col gap-1">
+        <ProgressBar
+          value={superados}
+          maxValue={total}
+          color="success"
+          aria-label="Objetivos superados"
+        >
           <div className="flex justify-between text-sm">
             <span className="text-tenue">Objetivos del siguiente grado</span>
-            <span className="font-medium text-tinta">
+            <span className="font-semibold text-tinta">
               {superados} de {total}
             </span>
           </div>
-          <div className="h-2 overflow-hidden rounded-full bg-fondo">
-            <div
-              className="h-full rounded-full bg-green-600"
-              style={{ width: `${(superados * 100) / total}%` }}
-            />
-          </div>
-        </div>
+          <ProgressBar.Track>
+            <ProgressBar.Fill />
+          </ProgressBar.Track>
+        </ProgressBar>
       )}
 
       {progreso.requisitos.length > 0 && (
@@ -103,7 +125,7 @@ export const ObjetivosDisciplina = ({ gimnasioId, disciplina, usuarioId, editabl
             <li
               key={requisito.texto}
               className={`chapa ${
-                requisito.cumple ? 'bg-green-100 text-green-800' : 'bg-fondo text-tenue'
+                requisito.cumple ? 'bg-green-500/15 text-green-400' : 'bg-elevada text-tenue'
               }`}
             >
               {requisito.cumple ? '✓' : '·'} {requisito.texto}
@@ -123,24 +145,24 @@ export const ObjetivosDisciplina = ({ gimnasioId, disciplina, usuarioId, editabl
             {progreso.objetivos
               .filter((objetivo) => objetivo.bloque === bloque)
               .map((objetivo) => (
-                <li key={objetivo.id} className="flex flex-wrap items-center gap-3 py-2">
+                <li key={objetivo.id} className="flex flex-wrap items-center gap-3 py-2.5">
                   <div className="min-w-0 flex-1">
                     <p className="text-sm text-tinta">
                       {objetivo.titulo}
                       {objetivo.obligatorio && <span className="text-primario"> *</span>}
                     </p>
-                    {objetivo.nota && (
-                      <p className="text-xs text-tenue italic">{objetivo.nota}</p>
-                    )}
+                    {objetivo.nota && <p className="text-xs text-tenue italic">{objetivo.nota}</p>}
                   </div>
                   {editable ? (
                     <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => anotar(objetivo)}
-                        className="text-xs font-medium text-tenue hover:text-primario"
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="text-tenue"
+                        onPress={() => anotar(objetivo)}
                       >
                         Nota
-                      </button>
+                      </Button>
                       <select
                         value={objetivo.estado}
                         onChange={(e) => evaluar(objetivo, { estado: e.target.value })}
