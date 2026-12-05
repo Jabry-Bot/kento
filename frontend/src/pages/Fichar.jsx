@@ -19,18 +19,18 @@ export const Fichar = () => {
   }, [gimnasioId, claseId, codigo])
 
   const { ok, mensaje } = resultado
-  let color = 'bg-borde'
-  if (ok === true) color = 'bg-green-600'
-  if (ok === false) color = 'bg-primario'
+  let color = 'bg-elevada text-tenue'
+  if (ok === true) color = 'bg-green-500/15 text-green-400'
+  if (ok === false) color = 'bg-primario/15 text-primario'
 
   return (
     <div className="tarjeta mx-auto flex w-full max-w-sm flex-col items-center gap-4 py-10 text-center">
       <span
-        className={`flex h-16 w-16 items-center justify-center rounded-full text-3xl font-bold text-white ${color}`}
+        className={`flex h-20 w-20 items-center justify-center rounded-full text-4xl font-bold ${color}`}
       >
         {ok === null ? '…' : ok ? '✓' : '!'}
       </span>
-      <h1 className="titulo">{mensaje}</h1>
+      <h1 className="titulo text-2xl">{mensaje}</h1>
       <Link to={`/gimnasios/${gimnasioId}`} className="boton">
         Ir al gimnasio
       </Link>

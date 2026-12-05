@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { QRCodeSVG } from 'qrcode.react'
+import { AlertDialog, Avatar, Button, ProgressBar } from '@heroui/react'
 import { acceder, primerError } from '../api/cliente'
 
 const diaLargo = (fecha) =>
@@ -45,7 +46,6 @@ export const Clase = () => {
   }
 
   const cancelar = async () => {
-    if (!window.confirm('¿Cancelar esta clase?')) return
     const resp = await acceder(`${ruta}cancelar/`, { method: 'POST' })
     if (resp.ok) {
       navigate(`/gimnasios/${gimnasioId}/horario`)
@@ -56,7 +56,6 @@ export const Clase = () => {
 
   const enlace = `${window.location.origin}/gimnasios/${gimnasioId}/fichar/${claseId}/${codigo}`
   const presentes = alumnos.filter((a) => a.asistio).length
-  const porcentaje = alumnos.length ? (presentes * 100) / alumnos.length : 0
 
   return (
     <>
@@ -81,7 +80,7 @@ export const Clase = () => {
       </Link>
       <div className="flex w-full flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="titulo">{clase ? clase.disciplina_nombre : 'Clase'}</h1>
+          <h1 className="titulo text-4xl">{clase ? clase.disciplina_nombre : 'Clase'}</h1>
           {clase && (
             <p className="text-tenue first-letter:uppercase">
               {diaLargo(clase.fecha)} · {clase.hora_inicio.slice(0, 5)}–{clase.hora_fin.slice(0, 5)}
@@ -89,20 +88,42 @@ export const Clase = () => {
             </p>
           )}
         </div>
-        <button onClick={cancelar} className="boton-secundario">
-          Cancelar clase
-        </button>
+        <AlertDialog>
+          <Button variant="danger-soft" size="sm">
+            Cancelar clase
+          </Button>
+          <AlertDialog.Backdrop>
+            <AlertDialog.Container>
+              <AlertDialog.Dialog className="sm:max-w-sm">
+                <AlertDialog.Header>
+                  <AlertDialog.Heading>¿Cancelar esta clase?</AlertDialog.Heading>
+                </AlertDialog.Header>
+                <AlertDialog.Body>
+                  <p>Los alumnos la verán tachada en el horario.</p>
+                </AlertDialog.Body>
+                <AlertDialog.Footer>
+                  <Button slot="close" variant="tertiary">
+                    Volver
+                  </Button>
+                  <Button slot="close" variant="danger" onPress={cancelar}>
+                    Cancelar clase
+                  </Button>
+                </AlertDialog.Footer>
+              </AlertDialog.Dialog>
+            </AlertDialog.Container>
+          </AlertDialog.Backdrop>
+        </AlertDialog>
       </div>
 
-      <div className="grid w-full gap-4 md:grid-cols-2">
+      <div className="grid w-full items-start gap-4 md:grid-cols-2">
         <section className="tarjeta flex flex-col items-center gap-3 text-center">
           <h2 className="subtitulo">Fichar con el QR</h2>
           {codigo ? (
-            <div className="rounded-lg border border-borde bg-white p-4">
+            <div className="rounded-2xl bg-white p-4">
               <QRCodeSVG value={enlace} size={240} />
             </div>
           ) : (
-            <p className="flex h-64 w-full items-center justify-center rounded-lg bg-fondo p-4 text-tenue">
+            <p className="flex h-64 w-full items-center justify-center rounded-2xl bg-elevada p-4 text-tenue">
               {aviso || 'Cargando...'}
             </p>
           )}
@@ -113,31 +134,38 @@ export const Clase = () => {
         </section>
 
         <section className="tarjeta flex flex-col gap-3">
-          <div className="flex items-baseline justify-between gap-2">
-            <h2 className="subtitulo">Asistencia</h2>
-            <span className="text-sm text-tenue">
-              <b className="text-tinta">{presentes}</b> de {alumnos.length}
-            </span>
-          </div>
-          <div className="h-2 overflow-hidden rounded-full bg-fondo">
-            <div className="h-full rounded-full bg-green-600" style={{ width: `${porcentaje}%` }} />
-          </div>
+          <ProgressBar
+            value={presentes}
+            maxValue={alumnos.length || 1}
+            color="success"
+            aria-label="Alumnos presentes"
+          >
+            <div className="flex items-baseline justify-between gap-2">
+              <h2 className="subtitulo">Asistencia</h2>
+              <span className="text-sm text-tenue">
+                <b className="text-tinta">{presentes}</b> de {alumnos.length}
+              </span>
+            </div>
+            <ProgressBar.Track>
+              <ProgressBar.Fill />
+            </ProgressBar.Track>
+          </ProgressBar>
           {alumnos.length === 0 && (
             <p className="text-sm text-tenue">No hay alumnos apuntados a esta disciplina.</p>
           )}
           <ul className="flex flex-col divide-y divide-borde">
             {alumnos.map((alumno) => (
-              <li key={alumno.id} className="flex items-center gap-3 py-2">
-                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-secundario text-sm font-bold text-white">
-                  {alumno.first_name[0]}
-                </span>
-                <span className="flex-1 text-tinta">
+              <li key={alumno.id} className="flex items-center gap-3 py-2.5">
+                <Avatar color="accent" size="sm">
+                  <Avatar.Fallback>{alumno.first_name[0]}</Avatar.Fallback>
+                </Avatar>
+                <span className="flex-1 font-semibold text-tinta">
                   {alumno.first_name} {alumno.last_name}
                 </span>
                 <button
                   onClick={() => cambiar(alumno)}
                   className={`chapa px-3 py-1 ${
-                    alumno.asistio ? 'bg-green-100 text-green-800' : 'bg-fondo text-tenue'
+                    alumno.asistio ? 'bg-green-500/15 text-green-400' : 'bg-elevada text-tenue'
                   }`}
                 >
                   {alumno.asistio ? 'Presente' : 'Falta'}
