@@ -78,6 +78,10 @@ def clases(request, gimnasio_id):
         disciplina__gimnasio_id=gimnasio_id,
         fecha__range=(lunes, lunes + timedelta(days=6)),
     ).select_related("disciplina", "sala", "entrenador")
+    if request.membresia.rol == "alumno":
+        lista = lista.filter(
+            disciplina__alumnos__usuario=request.user, disciplina__alumnos__active=True
+        )
     return Response(ClaseSerializer(lista, many=True).data)
 
 
@@ -121,7 +125,7 @@ def fichar(request, gimnasio_id, clase_id):
         return Response({"error": "La clase no está abierta"}, status=400)
     if not clase.disciplina.alumnos.filter(usuario=request.user, active=True).exists():
         return Response({"error": "No estás apuntado a esta disciplina"}, status=403)
-    if request.data.get("codigo") != clase.codigo_qr():
+    if request.data.get("codigo") not in (clase.codigo_qr(), clase.codigo_qr(1)):
         return Response(
             {"error": "El código ha caducado, vuelve a escanear"}, status=400
         )

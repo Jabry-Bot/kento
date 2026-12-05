@@ -78,6 +78,8 @@ class HorarioSerializer(DatosClaseSerializer):
 
 
 class ClaseSerializer(DatosClaseSerializer):
+    abierta = serializers.BooleanField(read_only=True)
+
     class Meta:
         model = Clase
         fields = [
@@ -94,6 +96,7 @@ class ClaseSerializer(DatosClaseSerializer):
             "hora_fin",
             "grupo",
             "cancelada",
+            "abierta",
         ]
         read_only_fields = ["horario", "cancelada"]
 

@@ -101,8 +101,9 @@ class Clase(models.Model):
         fin = datetime.combine(self.fecha, self.hora_fin)
         return not self.cancelada and inicio <= ahora <= fin
 
-    def codigo_qr(self):
-        minuto = timezone.now().strftime("%Y%m%d%H%M")
+    def codigo_qr(self, minutos_antes=0):
+        momento = timezone.now() - timedelta(minutes=minutos_antes)
+        minuto = momento.strftime("%Y%m%d%H%M")
         return hashlib.sha256(f"{self.secreto}{minuto}".encode()).hexdigest()[:8]
 
     def __str__(self):

@@ -16,6 +16,7 @@ import { Temario } from '../pages/Temario'
 import { Horario } from '../pages/Horario'
 import { Clase } from '../pages/Clase'
 import { Fichar } from '../pages/Fichar'
+import { Escanear } from '../pages/Escanear'
 import { Examenes } from '../pages/Examenes'
 import { Convocatoria } from '../pages/Convocatoria'
 import { Torneos } from '../pages/Torneos'
@@ -42,6 +43,7 @@ export const RutasApp = () => {
           <Route path="/gimnasios/:gimnasioId/horario" element={<Horario />} />
           <Route path="/gimnasios/:gimnasioId/clases/:claseId" element={<Clase />} />
           <Route path="/gimnasios/:gimnasioId/fichar/:claseId/:codigo" element={<Fichar />} />
+          <Route path="/gimnasios/:gimnasioId/clases/:claseId/escanear" element={<Escanear />} />
           <Route path="/gimnasios/:gimnasioId/examenes" element={<Examenes />} />
           <Route
             path="/gimnasios/:gimnasioId/convocatorias/:convocatoriaId"
