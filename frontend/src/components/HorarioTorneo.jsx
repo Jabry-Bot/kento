@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { AlertDialog, Button } from '@heroui/react'
 
 const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
 
@@ -28,7 +29,7 @@ export const HorarioTorneo = ({
       hora_inicio: franja.hora_inicio.slice(0, 5),
       hora_fin: franja.hora_fin.slice(0, 5),
       salas: franja.salas,
-    }))
+    })),
   )
   const [error, setError] = useState(null)
   const [aviso, setAviso] = useState(null)
@@ -77,8 +78,6 @@ export const HorarioTorneo = ({
   }
 
   const programar = async () => {
-    const pregunta = `Se programarán ${pendientes} combates y se cambiará la hora de los que ya la tengan. ¿Seguir?`
-    if (!window.confirm(pregunta)) return
     const texto = await programarTodo()
     setError(texto)
     setAviso(texto ? null : 'Combates programados. Los competidores ya tienen el aviso.')
@@ -110,7 +109,7 @@ export const HorarioTorneo = ({
           )}
 
           {franjas.map((franja, posicion) => (
-            <div key={posicion} className="flex flex-col gap-3 rounded-md bg-fondo p-3">
+            <div key={posicion} className="flex flex-col gap-3 rounded-2xl bg-fondo p-3">
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-[1.3fr_1fr_1fr_auto] sm:items-end">
                 <label className="etiqueta col-span-2 sm:col-span-1">
                   Día
@@ -144,21 +143,22 @@ export const HorarioTorneo = ({
                     className="campo"
                   />
                 </label>
-                <button
-                  onClick={() => quitar(posicion)}
-                  className="col-span-2 py-2 text-sm font-medium text-tenue hover:text-primario sm:col-span-1"
+                <Button
+                  variant="ghost"
+                  className="col-span-2 text-tenue sm:col-span-1"
+                  onPress={() => quitar(posicion)}
                 >
                   Quitar
-                </button>
+                </Button>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {salas.map((sala) => (
                   <label
                     key={sala.id}
-                    className={`cursor-pointer rounded-full border px-3 py-1 text-sm font-medium ${
+                    className={`cursor-pointer rounded-full px-3 py-1.5 text-sm font-medium ${
                       franja.salas.includes(sala.id)
-                        ? 'border-primario bg-primario text-white'
-                        : 'border-borde bg-superficie text-tinta'
+                        ? 'bg-primario text-white'
+                        : 'bg-elevada text-tinta'
                     }`}
                   >
                     <input
@@ -178,12 +178,12 @@ export const HorarioTorneo = ({
             </div>
           ))}
 
-          <button onClick={anadir} className="boton-secundario self-start">
+          <Button variant="secondary" className="self-start" onPress={anadir}>
             Añadir franja
-          </button>
+          </Button>
 
           {franjas.length > 0 && (
-            <p className="rounded-md bg-fondo p-3 text-sm text-tinta">
+            <p className="rounded-2xl bg-fondo p-3 text-sm text-tinta">
               Caben <b>{porSemana} combates por semana</b>.
               {pendientes > 0 && porSemana > 0 && (
                 <>
@@ -199,13 +199,33 @@ export const HorarioTorneo = ({
           )}
 
           <div className="flex flex-wrap gap-2">
-            <button onClick={guardar} className="boton-secundario">
+            <Button variant="secondary" onPress={guardar}>
               Guardar horario
-            </button>
+            </Button>
             {enJuego && pendientes > 0 && (
-              <button onClick={programar} className="boton">
-                Programar todos los combates
-              </button>
+              <AlertDialog>
+                <Button>Programar todos los combates</Button>
+                <AlertDialog.Backdrop>
+                  <AlertDialog.Container>
+                    <AlertDialog.Dialog className="sm:max-w-sm">
+                      <AlertDialog.Header>
+                        <AlertDialog.Heading>¿Programar {pendientes} combates?</AlertDialog.Heading>
+                      </AlertDialog.Header>
+                      <AlertDialog.Body>
+                        <p>Se cambiará la hora de los que ya la tengan.</p>
+                      </AlertDialog.Body>
+                      <AlertDialog.Footer>
+                        <Button slot="close" variant="tertiary">
+                          Cancelar
+                        </Button>
+                        <Button slot="close" onPress={programar}>
+                          Programar
+                        </Button>
+                      </AlertDialog.Footer>
+                    </AlertDialog.Dialog>
+                  </AlertDialog.Container>
+                </AlertDialog.Backdrop>
+              </AlertDialog>
             )}
           </div>
           {!enJuego && (
@@ -213,7 +233,7 @@ export const HorarioTorneo = ({
               Los combates se podrán programar cuando se publiquen los cuadros.
             </p>
           )}
-          {aviso && <p className="text-sm text-green-700">{aviso}</p>}
+          {aviso && <p className="text-sm text-green-400">{aviso}</p>}
           {error && <p className="text-sm text-primario">{error}</p>}
         </section>
       )}
@@ -233,12 +253,13 @@ export const HorarioTorneo = ({
                 <span className="flex items-center gap-2 sm:w-40">
                   <span className="text-lg font-bold text-tinta">{hora(combate.fecha)}</span>
                   {combate.sala_nombre && (
-                    <span className="chapa bg-fondo text-tenue">{combate.sala_nombre}</span>
+                    <span className="chapa bg-elevada text-tenue">{combate.sala_nombre}</span>
                   )}
                 </span>
                 <span className="flex-1">
-                  <span className="text-red-600">{combate.rojo_nombre || 'Por decidir'}</span>{' '}
-                  contra <span className="text-blue-600">{combate.azul_nombre || 'Por decidir'}</span>
+                  <span className="text-red-400">{combate.rojo_nombre || 'Por decidir'}</span>{' '}
+                  contra{' '}
+                  <span className="text-blue-400">{combate.azul_nombre || 'Por decidir'}</span>
                 </span>
                 <span className="text-sm text-tenue">{combate.categoria}</span>
               </li>

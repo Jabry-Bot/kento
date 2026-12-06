@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { AlertDialog, Button, Tabs } from '@heroui/react'
 import { acceder, primerError } from '../api/cliente'
 import { Cuadro } from '../components/Cuadro'
 import { HorarioTorneo } from '../components/HorarioTorneo'
@@ -54,7 +55,6 @@ export const Torneo = () => {
   }
 
   const avanzar = async () => {
-    if (!window.confirm(`¿${siguiente}?`)) return
     const texto = await enviar(`${ruta}avanzar/`, 'POST')
     setError(texto)
     if (!texto) setPestana(null)
@@ -70,7 +70,6 @@ export const Torneo = () => {
     enviar(`${ruta}combates/${combate.id}/programar/`, 'PATCH', { fecha, sala: sala || null })
 
   const borrar = async () => {
-    if (!window.confirm(`¿Borrar ${torneo.nombre}?`)) return
     const resp = await acceder(ruta, { method: 'DELETE' })
     if (resp.ok) navigate(`/gimnasios/${gimnasioId}/torneos`)
   }
@@ -116,7 +115,7 @@ export const Torneo = () => {
 
       <div className="flex w-full flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <h1 className="titulo">{torneo.nombre}</h1>
+          <h1 className="titulo text-4xl">{torneo.nombre}</h1>
           <p className="text-tenue">
             {dia(torneo.fecha)}
             {torneo.lugar && ` · ${torneo.lugar}`}
@@ -125,14 +124,54 @@ export const Torneo = () => {
         {esEntrenador && (
           <div className="flex flex-wrap gap-2">
             {torneo.estado === 'borrador' && (
-              <button onClick={borrar} className="boton-secundario">
-                Borrar
-              </button>
+              <AlertDialog>
+                <Button variant="danger-soft">Borrar</Button>
+                <AlertDialog.Backdrop>
+                  <AlertDialog.Container>
+                    <AlertDialog.Dialog className="sm:max-w-sm">
+                      <AlertDialog.Header>
+                        <AlertDialog.Heading>¿Borrar {torneo.nombre}?</AlertDialog.Heading>
+                      </AlertDialog.Header>
+                      <AlertDialog.Body>
+                        <p>Se borrará el torneo con todas sus inscripciones.</p>
+                      </AlertDialog.Body>
+                      <AlertDialog.Footer>
+                        <Button slot="close" variant="tertiary">
+                          Cancelar
+                        </Button>
+                        <Button slot="close" variant="danger" onPress={borrar}>
+                          Borrar
+                        </Button>
+                      </AlertDialog.Footer>
+                    </AlertDialog.Dialog>
+                  </AlertDialog.Container>
+                </AlertDialog.Backdrop>
+              </AlertDialog>
             )}
             {siguiente && (
-              <button onClick={avanzar} className="boton">
-                {siguiente}
-              </button>
+              <AlertDialog>
+                <Button>{siguiente}</Button>
+                <AlertDialog.Backdrop>
+                  <AlertDialog.Container>
+                    <AlertDialog.Dialog className="sm:max-w-sm">
+                      <AlertDialog.Header>
+                        <AlertDialog.Heading>¿{siguiente}?</AlertDialog.Heading>
+                      </AlertDialog.Header>
+                      <AlertDialog.Body>
+                        <p>Este paso no se puede deshacer.</p>
+                      </AlertDialog.Body>
+                      <AlertDialog.Footer>
+                        <Button slot="close" variant="tertiary">
+                          Cancelar
+                        </Button>
+                        <Button slot="close" variant="primary" onPress={avanzar}>
+                          {siguiente}
+                        </Button>
+                      </AlertDialog.Footer>
+                    </AlertDialog.Dialog>
+                  </AlertDialog.Container>
+                </AlertDialog.Backdrop>
+              </AlertDialog>
             )}
           </div>
         )}
@@ -142,7 +181,7 @@ export const Torneo = () => {
         {ETAPAS.map(([clave, texto], posicion) => (
           <li key={clave} className="flex min-w-0 flex-col gap-1">
             <span
-              className={`h-1.5 rounded-full ${posicion <= etapa ? 'bg-primario' : 'bg-borde'}`}
+              className={`h-1.5 rounded-full ${posicion <= etapa ? 'bg-primario' : 'bg-elevada'}`}
             />
             <span
               className={`truncate text-xs ${
@@ -160,7 +199,9 @@ export const Torneo = () => {
           Al abrir la inscripción se apuntará a todos los alumnos de las disciplinas elegidas.
         </p>
       )}
-      {error && <p className="w-full rounded-md bg-red-50 p-3 text-sm text-primario">{error}</p>}
+      {error && (
+        <p className="w-full rounded-2xl bg-primario/10 p-3 text-sm text-primario">{error}</p>
+      )}
 
       {rol === 'alumno' &&
         torneo.inscripciones.map((inscripcion) => (
@@ -170,67 +211,67 @@ export const Torneo = () => {
           </p>
         ))}
 
-      <div className="flex w-full gap-1 border-b border-borde">
-        {pestanas.map((p) => (
-          <button
-            key={p.clave}
-            onClick={() => setPestana(p.clave)}
-            className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap ${
-              actual === p.clave
-                ? 'border-primario text-tinta'
-                : 'border-transparent text-tenue hover:text-tinta'
-            }`}
-          >
-            {p.texto}
-          </button>
-        ))}
-      </div>
+      <Tabs selectedKey={actual} onSelectionChange={setPestana} className="w-full">
+        <Tabs.ListContainer>
+          <Tabs.List aria-label="Secciones del torneo">
+            {pestanas.map((p) => (
+              <Tabs.Tab key={p.clave} id={p.clave}>
+                {p.texto}
+                <Tabs.Indicator />
+              </Tabs.Tab>
+            ))}
+          </Tabs.List>
+        </Tabs.ListContainer>
 
-      {actual === 'inscritos' && (
-        <ul className="grid w-full gap-3 sm:grid-cols-2">
-          {torneo.inscripciones.length === 0 && (
-            <p className="text-tenue">Se llenará al abrir la inscripción.</p>
+        {esEntrenador && (
+          <Tabs.Panel id="inscritos" className="px-0">
+            <ul className="grid w-full gap-4 sm:grid-cols-2">
+              {torneo.inscripciones.length === 0 && (
+                <p className="text-tenue">Se llenará al abrir la inscripción.</p>
+              )}
+              {torneo.inscripciones.map((inscripcion) => (
+                <Inscrito
+                  key={inscripcion.id}
+                  inscripcion={inscripcion}
+                  estadoTorneo={torneo.estado}
+                  categorias={torneo.categorias}
+                  guardar={guardar}
+                />
+              ))}
+            </ul>
+          </Tabs.Panel>
+        )}
+
+        <Tabs.Panel id="cuadros" className="flex flex-col gap-4 px-0">
+          {torneo.categorias.length === 0 && (
+            <p className="tarjeta w-full text-tenue">
+              Los cuadros aparecerán cuando se cierre la inscripción
+              {rol === 'alumno' && ' y el entrenador los publique'}.
+            </p>
           )}
-          {torneo.inscripciones.map((inscripcion) => (
-            <Inscrito
-              key={inscripcion.id}
-              inscripcion={inscripcion}
-              estadoTorneo={torneo.estado}
-              categorias={torneo.categorias}
-              guardar={guardar}
+          {torneo.categorias.map((categoria) => (
+            <Cuadro
+              key={categoria.id}
+              categoria={categoria}
+              editable={esEntrenador && enJuego}
+              salas={salas}
+              apuntar={apuntar}
+              programar={programar}
             />
           ))}
-        </ul>
-      )}
+        </Tabs.Panel>
 
-      {actual === 'cuadros' && torneo.categorias.length === 0 && (
-        <p className="tarjeta w-full text-tenue">
-          Los cuadros aparecerán cuando se cierre la inscripción
-          {rol === 'alumno' && ' y el entrenador los publique'}.
-        </p>
-      )}
-      {actual === 'cuadros' &&
-        torneo.categorias.map((categoria) => (
-          <Cuadro
-            key={categoria.id}
-            categoria={categoria}
-            editable={esEntrenador && enJuego}
+        <Tabs.Panel id="horario" className="px-0">
+          <HorarioTorneo
+            torneo={torneo}
             salas={salas}
-            apuntar={apuntar}
-            programar={programar}
+            esEntrenador={esEntrenador}
+            programados={programados}
+            guardarHorario={(datos) => enviar(`${ruta}horario/`, 'PUT', datos)}
+            programarTodo={() => enviar(`${ruta}programar/`, 'POST')}
           />
-        ))}
-
-      {actual === 'horario' && (
-        <HorarioTorneo
-          torneo={torneo}
-          salas={salas}
-          esEntrenador={esEntrenador}
-          programados={programados}
-          guardarHorario={(datos) => enviar(`${ruta}horario/`, 'PUT', datos)}
-          programarTodo={() => enviar(`${ruta}programar/`, 'POST')}
-        />
-      )}
+        </Tabs.Panel>
+      </Tabs>
     </>
   )
 }

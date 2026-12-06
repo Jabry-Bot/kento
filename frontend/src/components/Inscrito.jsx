@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Button, Chip } from '@heroui/react'
 import { useForm } from '../hooks/useForm'
 
 const SEXOS = { H: 'Hombre', M: 'Mujer' }
@@ -11,7 +12,8 @@ export const Inscrito = ({ inscripcion, estadoTorneo, categorias, guardar }) => 
     sexo: inscripcion.sexo,
   })
   const participa = inscripcion.estado === 'participa'
-  const puedeDescartar = estadoTorneo === 'inscripcion' || (estadoTorneo === 'revision' && participa)
+  const puedeDescartar =
+    estadoTorneo === 'inscripcion' || (estadoTorneo === 'revision' && participa)
 
   const cambiar = async (datos) => {
     setError(await guardar(inscripcion, datos))
@@ -21,7 +23,7 @@ export const Inscrito = ({ inscripcion, estadoTorneo, categorias, guardar }) => 
     <li className={`tarjeta flex flex-col gap-3 ${participa ? '' : 'opacity-60'}`}>
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="font-bold text-tinta">{inscripcion.nombre}</p>
+          <p className="font-semibold text-tinta">{inscripcion.nombre}</p>
           <p className="text-sm text-tenue">
             {inscripcion.grado || 'Sin grado'}
             {estadoTorneo !== 'inscripcion' &&
@@ -30,7 +32,11 @@ export const Inscrito = ({ inscripcion, estadoTorneo, categorias, guardar }) => 
                 : ' · Sin datos')}
           </p>
         </div>
-        {!participa && <span className="chapa bg-fondo text-tenue">Descartado</span>}
+        {!participa && (
+          <Chip size="sm" variant="soft">
+            Descartado
+          </Chip>
+        )}
       </div>
 
       {estadoTorneo === 'inscripcion' && (
@@ -48,7 +54,13 @@ export const Inscrito = ({ inscripcion, estadoTorneo, categorias, guardar }) => 
           </label>
           <label className="etiqueta">
             Edad
-            <input type="number" name="edad" value={edad} onChange={onInputChange} className="campo" />
+            <input
+              type="number"
+              name="edad"
+              value={edad}
+              onChange={onInputChange}
+              className="campo"
+            />
           </label>
           <label className="etiqueta">
             Sexo
@@ -80,20 +92,23 @@ export const Inscrito = ({ inscripcion, estadoTorneo, categorias, guardar }) => 
 
       <div className="flex flex-wrap items-center gap-3">
         {estadoTorneo === 'inscripcion' && (
-          <button
-            onClick={() => cambiar({ peso: peso || null, edad: edad || null, sexo })}
-            className="boton-secundario py-1.5 text-sm"
+          <Button
+            size="sm"
+            variant="secondary"
+            onPress={() => cambiar({ peso: peso || null, edad: edad || null, sexo })}
           >
             Guardar datos
-          </button>
+          </Button>
         )}
         {puedeDescartar && (
-          <button
-            onClick={() => cambiar({ estado: participa ? 'descartada' : 'participa' })}
-            className="text-sm font-medium text-tenue hover:text-primario"
+          <Button
+            size="sm"
+            variant="ghost"
+            className="text-tenue"
+            onPress={() => cambiar({ estado: participa ? 'descartada' : 'participa' })}
           >
             {participa ? 'Descartar' : 'Volver a apuntar'}
-          </button>
+          </Button>
         )}
       </div>
 

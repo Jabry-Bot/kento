@@ -17,18 +17,18 @@ export const ETAPAS = [
 ]
 
 export const COLOR_ESTADO = {
-  borrador: 'bg-fondo text-tenue',
-  inscripcion: 'bg-blue-100 text-blue-800',
-  revision: 'bg-amber-100 text-amber-800',
-  publicado: 'bg-green-100 text-green-800',
-  en_curso: 'bg-primario text-white',
-  finalizado: 'bg-secundario text-white',
+  borrador: 'default',
+  inscripcion: 'warning',
+  revision: 'warning',
+  publicado: 'success',
+  en_curso: 'danger',
+  finalizado: 'default',
 }
 
 export const COLOR_PUESTO = {
-  oro: 'bg-yellow-300 text-yellow-950',
-  plata: 'bg-gray-200 text-gray-800',
-  bronce: 'bg-orange-200 text-orange-900',
+  oro: 'bg-yellow-400/15 text-yellow-300',
+  plata: 'bg-gray-300/15 text-gray-200',
+  bronce: 'bg-orange-400/15 text-orange-300',
 }
 
 export const SIGUIENTE_PASO = {

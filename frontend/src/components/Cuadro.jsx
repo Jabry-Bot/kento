@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Button } from '@heroui/react'
 import { useForm } from '../hooks/useForm'
 import { cuando, paraInput } from '../utils/fecha'
 import { COLOR_PUESTO, METODOS, PUESTOS, nombreRonda } from '../utils/torneo'
@@ -24,13 +25,13 @@ const Combate = ({ combate, elegido, alElegir }) => {
     detalle = `${cuando(combate.fecha)}${combate.sala_nombre ? ` · ${combate.sala_nombre}` : ''}`
   }
 
-  const aspecto = `flex w-full flex-col gap-1 rounded-md border bg-superficie p-2 text-left text-sm ${
-    elegido ? 'border-primario ring-2 ring-primario/20' : 'border-borde'
+  const aspecto = `flex w-full flex-col gap-1 rounded-xl border bg-elevada p-2.5 text-left text-sm ${
+    elegido ? 'border-primario' : 'border-transparent'
   }`
   const contenido = (
     <>
-      {esquina('rojo', 'border-red-600')}
-      {esquina('azul', 'border-blue-600')}
+      {esquina('rojo', 'border-red-500')}
+      {esquina('azul', 'border-blue-500')}
       {!pase && <span className="text-xs text-tenue">{detalle}</span>}
     </>
   )
@@ -62,15 +63,15 @@ const EditarCombate = ({ combate, salas, apuntar, programar, alCerrar }) => {
   }
 
   return (
-    <div className="flex flex-col gap-4 rounded-md border border-borde bg-fondo p-4">
+    <div className="flex flex-col gap-4 rounded-2xl bg-fondo p-4">
       <div className="flex items-start justify-between gap-2">
         <p className="font-bold text-tinta">
-          <span className="text-red-600">{combate.rojo_nombre || 'Por decidir'}</span> contra{' '}
-          <span className="text-blue-600">{combate.azul_nombre || 'Por decidir'}</span>
+          <span className="text-red-400">{combate.rojo_nombre || 'Por decidir'}</span> contra{' '}
+          <span className="text-blue-400">{combate.azul_nombre || 'Por decidir'}</span>
         </p>
-        <button onClick={alCerrar} className="text-sm text-tenue hover:text-tinta">
+        <Button size="sm" variant="ghost" onPress={alCerrar}>
           Cerrar
-        </button>
+        </Button>
       </div>
 
       {!combate.ganador && (
@@ -96,12 +97,9 @@ const EditarCombate = ({ combate, salas, apuntar, programar, alCerrar }) => {
               ))}
             </select>
           </label>
-          <button
-            onClick={() => enviar(programar(combate, fecha, sala))}
-            className="boton-secundario"
-          >
+          <Button variant="secondary" onPress={() => enviar(programar(combate, fecha, sala))}>
             Programar
-          </button>
+          </Button>
         </div>
       )}
 
@@ -127,18 +125,18 @@ const EditarCombate = ({ combate, salas, apuntar, programar, alCerrar }) => {
               className="campo"
             />
           </label>
-          <button
-            onClick={() => enviar(apuntar(combate, combate.rojo, metodo, marcador))}
-            className="boton bg-red-600 hover:bg-red-700"
+          <Button
+            className="bg-red-600"
+            onPress={() => enviar(apuntar(combate, combate.rojo, metodo, marcador))}
           >
             Gana {combate.rojo_nombre}
-          </button>
-          <button
-            onClick={() => enviar(apuntar(combate, combate.azul, metodo, marcador))}
-            className="boton bg-blue-600 hover:bg-blue-700"
+          </Button>
+          <Button
+            className="bg-blue-600"
+            onPress={() => enviar(apuntar(combate, combate.azul, metodo, marcador))}
           >
             Gana {combate.azul_nombre}
-          </button>
+          </Button>
         </div>
       )}
       {error && <p className="text-sm text-primario">{error}</p>}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
+import { Button, Chip } from '@heroui/react'
 import { acceder, primerError } from '../api/cliente'
 import { useForm } from '../hooks/useForm'
 import { dia } from '../utils/fecha'
@@ -67,14 +68,11 @@ export const Torneos = () => {
   return (
     <>
       <div className="flex w-full flex-wrap items-center justify-between gap-3">
-        <h1 className="titulo">Torneos</h1>
+        <h1 className="titulo text-4xl">Torneos</h1>
         {esEntrenador && (
-          <button
-            onClick={() => setCreando(!creando)}
-            className={creando ? 'boton-secundario' : 'boton'}
-          >
+          <Button variant={creando ? 'secondary' : 'primary'} onPress={() => setCreando(!creando)}>
             {creando ? 'Cancelar' : 'Nuevo torneo'}
-          </button>
+          </Button>
         )}
       </div>
 
@@ -124,15 +122,15 @@ export const Torneos = () => {
             </select>
           </label>
           <fieldset className="flex flex-col gap-2 sm:col-span-2">
-            <legend className="mb-1 text-sm font-medium text-tenue">Disciplinas que participan</legend>
+            <legend className="mb-1 text-sm font-medium text-tenue">
+              Disciplinas que participan
+            </legend>
             <div className="flex flex-wrap gap-2">
               {disciplinas.map((d) => (
                 <label
                   key={d.id}
-                  className={`cursor-pointer rounded-full border px-3 py-1 text-sm font-medium ${
-                    elegidas.includes(d.id)
-                      ? 'border-primario bg-primario text-white'
-                      : 'border-borde bg-superficie text-tinta'
+                  className={`cursor-pointer rounded-full px-3 py-1.5 text-sm font-medium ${
+                    elegidas.includes(d.id) ? 'bg-primario text-white' : 'bg-elevada text-tinta'
                   }`}
                 >
                   <input
@@ -147,25 +145,27 @@ export const Torneos = () => {
             </div>
           </fieldset>
           {error && <p className="text-sm text-primario sm:col-span-2">{error}</p>}
-          <button className="boton sm:col-span-2 sm:justify-self-start">Crear torneo</button>
+          <Button type="submit" className="sm:col-span-2 sm:justify-self-start">
+            Crear torneo
+          </Button>
         </form>
       )}
 
       {rol && torneos.length === 0 && (
         <p className="tarjeta w-full text-tenue">Todavía no hay torneos.</p>
       )}
-      <ul className="grid w-full gap-3 sm:grid-cols-2">
+      <ul className="grid w-full gap-4 sm:grid-cols-2">
         {torneos.map((torneo) => (
           <li key={torneo.id}>
             <Link
               to={`/gimnasios/${gimnasioId}/torneos/${torneo.id}`}
-              className="tarjeta flex h-full flex-col gap-2 hover:border-primario"
+              className="tarjeta flex h-full flex-col gap-2 hover:bg-elevada"
             >
               <div className="flex items-start justify-between gap-2">
-                <span className="font-bold text-tinta">{torneo.nombre}</span>
-                <span className={`chapa ${COLOR_ESTADO[torneo.estado]}`}>
+                <span className="text-lg font-bold text-tinta">{torneo.nombre}</span>
+                <Chip size="sm" variant="soft" color={COLOR_ESTADO[torneo.estado]}>
                   {ESTADOS_TORNEO[torneo.estado]}
-                </span>
+                </Chip>
               </div>
               <span className="text-sm text-tenue">
                 {dia(torneo.fecha)}
