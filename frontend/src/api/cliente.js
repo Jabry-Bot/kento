@@ -40,5 +40,10 @@ export const acceder = async (ruta, opciones = {}, reintentar = true) => {
 
   return resp
 }
+export const abrirSocket = (ruta) => {
+  const { access } = useSesion.getState()
+  return new WebSocket(`${API.replace('http', 'ws')}${ruta}?token=${access}`)
+}
+
 export const primerError = (datos) =>
   datos.error ?? datos.detail ?? Object.values(datos)[0]?.[0] ?? 'Algo ha fallado'

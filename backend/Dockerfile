@@ -15,5 +15,4 @@ COPY . .
 RUN SECRET_KEY=build python manage.py collectstatic --noinput || true
 
 # Cloud Run es 8080. En local usamos 8000.
-CMD exec gunicorn config.wsgi:application \
-    --bind 0.0.0.0:${PORT:-8000} --workers 2 --threads 4 --timeout 60
+CMD exec daphne --bind 0.0.0.0 --port ${PORT:-8000} config.asgi:application

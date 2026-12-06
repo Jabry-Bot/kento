@@ -97,14 +97,12 @@ def cancelar_clase(request, gimnasio_id, clase_id):
     clase.cancelada = True
     clase.save()
     alumnos = clase.disciplina.alumnos.filter(active=True)
-    Notificacion.objects.bulk_create(
-        Notificacion(
+    for alumno in alumnos:
+        Notificacion.objects.create(
             usuario_id=alumno.usuario_id,
             titulo="Clase cancelada",
             texto=f"{clase.disciplina.nombre} del {clase.fecha:%d/%m} a las {clase.hora_inicio:%H:%M}",
         )
-        for alumno in alumnos
-    )
     return Response(ClaseSerializer(clase).data)
 
 

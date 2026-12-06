@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Badge, Button, Popover } from '@heroui/react'
-import { acceder } from '../api/cliente'
+import { abrirSocket, acceder } from '../api/cliente'
 
 export const Campana = () => {
   const navigate = useNavigate()
@@ -9,6 +9,9 @@ export const Campana = () => {
   const [noLeidas, setNoLeidas] = useState(0)
   const [lista, setLista] = useState([])
   useEffect(() => {
+    let socket = null
+    let cerrada = false
+
     const cargar = async () => {
       const resp = await acceder('/api/notificaciones/')
       if (!resp.ok) return
@@ -16,9 +19,27 @@ export const Campana = () => {
       setNoLeidas(datos.no_leidas)
       setLista(datos.lista)
     }
-    cargar()
-    const intervalo = setInterval(cargar, 30000)
-    return () => clearInterval(intervalo)
+
+    const conectar = async () => {
+      await cargar()
+      if (cerrada) return
+
+      socket = abrirSocket('/ws/notificaciones/')
+      socket.onmessage = (evento) => {
+        const notificacion = JSON.parse(evento.data)
+        setLista((anterior) => [notificacion, ...anterior])
+        setNoLeidas((anterior) => anterior + 1)
+      }
+      socket.onclose = () => {
+        if (!cerrada) setTimeout(conectar, 5000)
+      }
+    }
+
+    conectar()
+    return () => {
+      cerrada = true
+      socket?.close()
+    }
   }, [])
 
   const abrir = (notificacion) => {

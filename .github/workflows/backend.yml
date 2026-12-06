@@ -72,6 +72,6 @@ jobs:
       - uses: google-github-actions/setup-gcloud@v2
 
       - name: Desplegar en Cloud Run
-        run: gcloud run deploy kento-api --source . --region europe-west3 --quiet
+        run: gcloud run deploy kento-api --source . --region europe-west3 --max-instances 1 --timeout 3600 --quiet
 
 
