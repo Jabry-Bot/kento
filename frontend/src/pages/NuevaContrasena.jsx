@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
+import { Button } from '@heroui/react'
 import { acceder, primerError } from '../api/cliente'
 import { PantallaAcceso } from '../components/PantallaAcceso'
 import { useForm } from '../hooks/useForm'
@@ -31,22 +32,25 @@ export const NuevaContrasena = () => {
   return (
     <PantallaAcceso titulo="Nueva contraseña">
       <form onSubmit={guardar} className="flex flex-col gap-3">
-        <input
-          type="password"
-          name="password"
-          value={password}
-          onChange={onInputChange}
-          placeholder="Contraseña nueva (mínimo 8 caracteres)"
-          minLength={8}
-          required
-          className="rounded border border-borde bg-superficie px-3 py-2"
-        />
-        <button type="submit" className="rounded bg-primario px-4 py-2 text-white">
+        <label className="etiqueta">
+          Contraseña nueva
+          <input
+            type="password"
+            name="password"
+            value={password}
+            onChange={onInputChange}
+            placeholder="Mínimo 8 caracteres"
+            minLength={8}
+            required
+            className="campo"
+          />
+        </label>
+        <Button type="submit" fullWidth>
           Guardar y entrar
-        </button>
+        </Button>
       </form>
 
-      {error && <p className="text-primario">{error}</p>}
+      {error && <p className="text-sm text-primario">{error}</p>}
     </PantallaAcceso>
   )
 }

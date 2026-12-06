@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
+import { Button } from '@heroui/react'
 import { acceder } from '../api/cliente'
+import { PantallaAcceso } from '../components/PantallaAcceso'
 import { useSesion } from '../stores/useSesion'
 
 export const Invitacion = () => {
@@ -37,28 +39,42 @@ export const Invitacion = () => {
     setMensaje(datos.mensaje)
   }
 
-  if (invitacion === null) return <p className="p-6 text-tenue">Cargando...</p>
-  if (invitacion === false) return <p className="p-6 text-tenue">Esta invitación no existe</p>
+  if (invitacion === null) {
+    return (
+      <PantallaAcceso titulo="Invitación">
+        <p className="text-tenue">Cargando...</p>
+      </PantallaAcceso>
+    )
+  }
+  if (invitacion === false) {
+    return (
+      <PantallaAcceso titulo="Invitación">
+        <p className="text-tenue">Esta invitación no existe.</p>
+      </PantallaAcceso>
+    )
+  }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-fondo p-6">
-      <h1 className="text-2xl font-bold text-tinta">{invitacion.gimnasio.nombre}</h1>
-
-      <p className="text-tenue">
-        {invitacion.creador} te invita como {invitacion.rol}
-      </p>
-      <p className="text-tenue">Para {invitacion.email}</p>
+    <PantallaAcceso titulo={invitacion.gimnasio.nombre}>
+      <div className="flex flex-col gap-1">
+        <p className="text-tinta">
+          {invitacion.creador} te invita como <b>{invitacion.rol}</b>.
+        </p>
+        <p className="text-sm text-tenue">Para {invitacion.email}</p>
+      </div>
 
       {mensaje ? (
         <p className="text-tinta">{mensaje}</p>
       ) : invitacion.active ? (
-        <button onClick={unirse} className="rounded bg-primario px-4 py-2 text-white">
+        <Button fullWidth onPress={unirse}>
           {estado === 'autenticado' ? 'Unirse' : 'Inicia sesión para unirte'}
-        </button>
+        </Button>
       ) : (
-        <p className="text-primario">Esta invitación ya no es válida. Pide otra a tu entrenador</p>
+        <p className="text-sm text-primario">
+          Esta invitación ya no es válida. Pide otra a tu entrenador.
+        </p>
       )}
-      {error && <p className="text-primario">{error}</p>}
-    </main>
+      {error && <p className="text-sm text-primario">{error}</p>}
+    </PantallaAcceso>
   )
 }

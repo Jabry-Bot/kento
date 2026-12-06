@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
+import { Button } from '@heroui/react'
 import { acceder, primerError } from '../api/cliente'
 import { PantallaAcceso } from '../components/PantallaAcceso'
 import { useForm } from '../hooks/useForm'
@@ -22,25 +23,29 @@ export const Recuperar = () => {
 
   return (
     <PantallaAcceso titulo="Recuperar contraseña">
+      <p className="text-sm text-tenue">Te enviaremos un enlace para elegir una nueva.</p>
       <form onSubmit={pedirEnlace} className="flex flex-col gap-3">
-        <input
-          type="email"
-          name="email"
-          value={email}
-          onChange={onInputChange}
-          placeholder="Tu email"
-          required
-          className="rounded border border-borde bg-superficie px-3 py-2"
-        />
-        <button type="submit" className="rounded bg-primario px-4 py-2 text-white">
+        <label className="etiqueta">
+          Email
+          <input
+            type="email"
+            name="email"
+            value={email}
+            onChange={onInputChange}
+            placeholder="tu@correo.com"
+            required
+            className="campo"
+          />
+        </label>
+        <Button type="submit" fullWidth>
           Enviarme un enlace
-        </button>
+        </Button>
       </form>
 
-      {mensaje && <p className="text-tinta">{mensaje}</p>}
+      {mensaje && <p className="text-sm text-tinta">{mensaje}</p>}
 
-      <Link to="/login" className="text-tenue underline">
-        Volver a iniciar sesion
+      <Link to="/login" className="text-center text-sm text-tenue hover:text-tinta">
+        Volver a iniciar sesión
       </Link>
     </PantallaAcceso>
   )

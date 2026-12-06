@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { Button } from '@heroui/react'
 import { acceder, primerError } from '../api/cliente'
 import { PantallaAcceso } from '../components/PantallaAcceso'
 import { useSesion } from '../stores/useSesion'
@@ -26,11 +27,12 @@ export const Verificar = () => {
   }
   return (
     <PantallaAcceso titulo="Activa tu cuenta">
-      <button onClick={activar} className="rounded bg-primario px-4 py-2 text-white">
+      <p className="text-sm text-tenue">Un último paso y ya puedes entrar.</p>
+      <Button fullWidth onPress={activar}>
         Activar mi cuenta
-      </button>
-      {error && <p className="text-primario">{error}</p>}
-      <Link to="/login" className="text-tenue underline">
+      </Button>
+      {error && <p className="text-sm text-primario">{error}</p>}
+      <Link to="/login" className="text-center text-sm text-tenue hover:text-tinta">
         Ir a iniciar sesión
       </Link>
     </PantallaAcceso>

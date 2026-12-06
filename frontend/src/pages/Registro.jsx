@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
+import { Button } from '@heroui/react'
 import { acceder, primerError } from '../api/cliente'
 import { PantallaAcceso } from '../components/PantallaAcceso'
 import { useForm } from '../hooks/useForm'
@@ -33,57 +34,64 @@ export const Registro = () => {
 
   if (enviado) {
     return (
-      <PantallaAcceso titulo="Revise su correo">
+      <PantallaAcceso titulo="Revisa tu correo">
         <p className="text-tinta">
-          Le hemos enviado un enlace a <b>{email}</b> para activar su cuenta
+          Te hemos enviado un enlace a <b>{email}</b> para activar tu cuenta.
         </p>
       </PantallaAcceso>
     )
   }
 
   return (
-    <PantallaAcceso titulo="Crear Cuenta">
+    <PantallaAcceso titulo="Crear cuenta">
       <form onSubmit={registrarse} className="flex flex-col gap-3">
-        <input
-          name="first_name"
-          value={first_name}
-          onChange={onInputChange}
-          placeholder="Nombre"
-          required
-          className="rounded border border-borde bg-superficie px-3 py-2"
-        />
-        <input
-          name="last_name"
-          value={last_name}
-          onChange={onInputChange}
-          placeholder="Apellidos"
-          className="rounded border border-borde bg-superficie px-3 py-2"
-        />
-        <input
-          type="email"
-          name="email"
-          value={email}
-          onChange={onInputChange}
-          placeholder="Email"
-          required
-          className="rounded border border-borde bg-superficie px-3 py-2"
-        />
-        <input
-          type="password"
-          name="password"
-          value={password}
-          onChange={onInputChange}
-          placeholder="Contraseña (mínimo 8 caracteres)"
-          minLength={8}
-          required
-          className="rounded border border-borde bg-superficie px-3 py-2"
-        />
-        <button type="submit" className="rounded bg-primario px-4 py-2 text-white">
+        <div className="grid grid-cols-2 gap-3">
+          <label className="etiqueta">
+            Nombre
+            <input
+              name="first_name"
+              value={first_name}
+              onChange={onInputChange}
+              required
+              className="campo"
+            />
+          </label>
+          <label className="etiqueta">
+            Apellidos
+            <input name="last_name" value={last_name} onChange={onInputChange} className="campo" />
+          </label>
+        </div>
+        <label className="etiqueta">
+          Email
+          <input
+            type="email"
+            name="email"
+            value={email}
+            onChange={onInputChange}
+            placeholder="tu@correo.com"
+            required
+            className="campo"
+          />
+        </label>
+        <label className="etiqueta">
+          Contraseña
+          <input
+            type="password"
+            name="password"
+            value={password}
+            onChange={onInputChange}
+            placeholder="Mínimo 8 caracteres"
+            minLength={8}
+            required
+            className="campo"
+          />
+        </label>
+        <Button type="submit" fullWidth>
           Crear cuenta
-        </button>
+        </Button>
       </form>
-      {error && <p className="text-primario">{error}</p>}
-      <Link to="/login" className="text-tenue underline">
+      {error && <p className="text-sm text-primario">{error}</p>}
+      <Link to="/login" className="text-center text-sm text-tenue hover:text-tinta">
         Ya tengo cuenta
       </Link>
     </PantallaAcceso>

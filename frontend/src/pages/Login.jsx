@@ -1,10 +1,11 @@
 import { GoogleLogin } from '@react-oauth/google'
 import { useState } from 'react'
+import { Link } from 'react-router'
+import { Button } from '@heroui/react'
 import { acceder, primerError } from '../api/cliente'
 import { useSesion } from '../stores/useSesion'
 import { PantallaAcceso } from '../components/PantallaAcceso'
 import { useForm } from '../hooks/useForm'
-import { Link } from 'react-router'
 
 export const Login = () => {
   const login = useSesion((sesion) => sesion.login)
@@ -37,45 +38,57 @@ export const Login = () => {
 
   return (
     <PantallaAcceso titulo="Iniciar sesión">
-      <GoogleLogin
-        onSuccess={({ credential }) => entrar('/api/cuentas/google/', { credential })}
-        onError={() => setError('No se ha podido iniciar sesión con Google')}
-      />
+      <div className="flex justify-center scheme-light">
+        <GoogleLogin
+          onSuccess={({ credential }) => entrar('/api/cuentas/google/', { credential })}
+          onError={() => setError('No se ha podido iniciar sesión con Google')}
+          theme="filled_black"
+          shape="pill"
+          locale="es"
+        />
+      </div>
 
-      <p className="text-center text-tenue">o con tu email</p>
+      <p className="text-center text-sm text-tenue">o con tu email</p>
 
       <form onSubmit={entrarEmail} className="flex flex-col gap-3">
-        <input
-          type="email"
-          name="email"
-          value={email}
-          onChange={onInputChange}
-          placeholder="Email"
-          required
-          className="rounded border border-borde bg-superficie px-3 py-2"
-        />
-        <input
-          type="password"
-          name="password"
-          value={password}
-          onChange={onInputChange}
-          placeholder="Contraseña"
-          required
-          className="rounded border border-borde bg-superficie px-3 py-2"
-        />
-        <button type="submit" className="rounded bg-primario px-4 py-2 text-white">
+        <label className="etiqueta">
+          Email
+          <input
+            type="email"
+            name="email"
+            value={email}
+            onChange={onInputChange}
+            placeholder="tu@correo.com"
+            required
+            className="campo"
+          />
+        </label>
+        <label className="etiqueta">
+          Contraseña
+          <input
+            type="password"
+            name="password"
+            value={password}
+            onChange={onInputChange}
+            required
+            className="campo"
+          />
+        </label>
+        <Button type="submit" fullWidth>
           Entrar
-        </button>
+        </Button>
       </form>
 
-      {error && <p className="text-primario">{error}</p>}
+      {error && <p className="text-sm text-primario">{error}</p>}
 
-      <Link to="/recuperar" className="text-tenue underline">
-        He olvidado mi contraseña
-      </Link>
-      <Link to="/registro" className="text-tenue underline">
-        Crear una cuenta
-      </Link>
+      <div className="flex flex-col items-center gap-2 text-sm">
+        <Link to="/recuperar" className="text-tenue hover:text-tinta">
+          He olvidado mi contraseña
+        </Link>
+        <Link to="/registro" className="font-semibold text-tinta hover:text-primario">
+          Crear una cuenta
+        </Link>
+      </div>
     </PantallaAcceso>
   )
 }
