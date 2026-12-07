@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { acceder } from '../api/cliente'
+import { Button, Card } from '@heroui/react'
+import { acceder, primerError } from '../api/cliente'
 import { useForm } from '../hooks/useForm'
 
 export const SinGimnasio = ({ alCrear }) => {
@@ -16,41 +17,48 @@ export const SinGimnasio = ({ alCrear }) => {
     const datos = await resp.json()
 
     if (!resp.ok) {
-      setError(datos.nombre?.[0] ?? 'No se ha podido crear el gimnasio')
+      setError(primerError(datos))
       return
     }
     alCrear(datos)
   }
 
   return (
-    <form onSubmit={crearGimnasio} className="flex w-full max-w-sm flex-col gap-3">
-      <h2 className="text-xl font-bold text-tinta">Crea tu gimnasio</h2>
-      <p>Serás su propietario y podrás invitar a entrenadores y alumnos.</p>
-
-      <input
-        name="nombre"
-        value={nombre}
-        onChange={onInputChange}
-        placeholder="Nombre del gimnasio"
-        required
-        className="rounded border border-borde bg-superficie px-3 py-2"
-      />
-
-      <input
-        name="ciudad"
-        value={ciudad}
-        onChange={onInputChange}
-        placeholder="Ciudad"
-        className="rounded border border-borde bg-superficie px-3 py-2"
-        required
-      />
-
-      <button type="submit" className="rounded bg-primario px-4 py-2 text-white">
-        Crear gimnasio
-      </button>
-      <p className="text-tenue">¿Eres alumno? Pide a tu entrenador que te invite por correo.</p>
-
-      {error && <p className="text-primario">{error}</p>}
-    </form>
+    <Card className="w-full max-w-md">
+      <Card.Header>
+        <Card.Title className="text-lg">Crea tu gimnasio</Card.Title>
+        <Card.Description>
+          Serás su propietario. Cuando esté activo podrás invitar a entrenadores y alumnos.
+        </Card.Description>
+      </Card.Header>
+      <Card.Content>
+        <form onSubmit={crearGimnasio} className="flex flex-col gap-3">
+          <label className="etiqueta">
+            Nombre
+            <input
+              name="nombre"
+              value={nombre}
+              onChange={onInputChange}
+              placeholder="Dojo Kento"
+              required
+              className="campo"
+            />
+          </label>
+          <label className="etiqueta">
+            Ciudad
+            <input
+              name="ciudad"
+              value={ciudad}
+              onChange={onInputChange}
+              placeholder="Madrid"
+              required
+              className="campo"
+            />
+          </label>
+          <Button type="submit">Crear gimnasio</Button>
+          {error && <p className="text-sm text-primario">{error}</p>}
+        </form>
+      </Card.Content>
+    </Card>
   )
 }

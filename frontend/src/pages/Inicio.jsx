@@ -1,10 +1,17 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
+import { Avatar, Button, Card, Chip } from '@heroui/react'
 import { acceder } from '../api/cliente'
 import { SinGimnasio } from '../components/SinGimnasio'
 
+const ESTADOS = {
+  pendiente: 'Pendiente de activar',
+  suspendido: 'Suspendido',
+}
+
 export const Inicio = () => {
   const [membresias, setMembresias] = useState(null)
+  const [creando, setCreando] = useState(false)
 
   useEffect(() => {
     const cargarGimnasios = async () => {
@@ -15,40 +22,59 @@ export const Inicio = () => {
   }, [])
 
   const alCrear = (gimnasio) => {
-    setMembresias([{ id: gimnasio.id, rol: 'propietario', gimnasio }])
+    setMembresias([...membresias, { id: gimnasio.id, rol: 'propietario', gimnasio }])
+    setCreando(false)
   }
 
   if (membresias === null) return <p className="text-tenue">Cargando...</p>
 
   return (
     <>
-      {membresias.length === 0 ? (
+      <h1 className="titulo text-4xl">Mis gimnasios</h1>
+
+      <ul className="grid w-full gap-4 sm:grid-cols-2">
+        {membresias.map(({ id, rol, gimnasio }) => (
+          <li key={id}>
+            <Card className="h-full">
+              <Card.Content className="flex-row items-center gap-3">
+                <Avatar color="accent">
+                  {gimnasio.logo && <Avatar.Image src={gimnasio.logo} alt="" />}
+                  <Avatar.Fallback>{gimnasio.nombre[0]}</Avatar.Fallback>
+                </Avatar>
+                <div className="min-w-0 flex-1">
+                  {gimnasio.estado === 'activo' ? (
+                    <Link
+                      to={`/gimnasios/${gimnasio.id}`}
+                      className="block truncate font-semibold text-tinta hover:text-primario"
+                    >
+                      {gimnasio.nombre}
+                    </Link>
+                  ) : (
+                    <p className="truncate font-semibold text-tinta">{gimnasio.nombre}</p>
+                  )}
+                  <p className="text-sm text-tenue capitalize">{rol}</p>
+                </div>
+                {gimnasio.estado !== 'activo' && (
+                  <Chip size="sm" variant="soft" color="warning">
+                    {ESTADOS[gimnasio.estado]}
+                  </Chip>
+                )}
+              </Card.Content>
+            </Card>
+          </li>
+        ))}
+      </ul>
+
+      {membresias.length === 0 && (
+        <p className="text-tenue">¿Eres alumno? Pide a tu entrenador que te invite por correo.</p>
+      )}
+
+      {creando || membresias.length === 0 ? (
         <SinGimnasio alCrear={alCrear} />
       ) : (
-        <ul className="flex w-full max-w-sm flex-col gap-2">
-          {membresias.map((membresia) => (
-            <li key={membresia.id}>
-              {membresia.gimnasio.estado === 'activo' ? (
-                <Link
-                  to={`/gimnasios/${membresia.gimnasio.id}`}
-                  className="block rounded border border-borde bg-superficie p-3"
-                >
-                  <p className="font-bold text-tinta">{membresia.gimnasio.nombre}</p>
-                  <p className="text-tenue">{membresia.rol}</p>
-                </Link>
-              ) : (
-                <div className="rounded border border-borde bg-superficie p-3">
-                  <p className="font-bold text-tinta">{membresia.gimnasio.nombre}</p>
-                  <p className="text-tenue">
-                    {membresia.gimnasio.estado === 'pendiente'
-                      ? 'Pendiente de activar'
-                      : 'Suspendido'}
-                  </p>
-                </div>
-              )}
-            </li>
-          ))}
-        </ul>
+        <Button variant="secondary" onPress={() => setCreando(true)}>
+          Crear otro gimnasio
+        </Button>
       )}
     </>
   )

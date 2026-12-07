@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Button, Card } from '@heroui/react'
 import { acceder } from '../api/cliente'
 import { useForm } from '../hooks/useForm'
 
@@ -33,53 +34,54 @@ export const FormularioFicha = ({ ficha }) => {
     setError('Guardado')
   }
   return (
-    <form onSubmit={guardarFicha} className="flex w-full max-w-sm flex-col gap-3">
-      <h2 className="text-xl font-bold text-tinta">Mi ficha</h2>
-      <p className="text-tenue">La ven los entrenadores de todos tus gimnasios.</p>
+    <Card className="w-full max-w-md">
+      <Card.Header>
+        <Card.Title className="text-lg">Mi ficha</Card.Title>
+        <Card.Description>La ven los entrenadores de todos tus gimnasios.</Card.Description>
+      </Card.Header>
+      <Card.Content>
+        <form onSubmit={guardarFicha} className="flex flex-col gap-3">
+          <label className="etiqueta">
+            Fecha de nacimiento
+            <input
+              type="date"
+              name="fecha_nacimiento"
+              value={fecha_nacimiento}
+              onChange={onInputChange}
+              className="campo"
+            />
+          </label>
 
-      <label className="flex flex-col gap-1 text-tinta">
-        Fecha de nacimiento
-        <input
-          type="date"
-          name="fecha_nacimiento"
-          value={fecha_nacimiento}
-          onChange={onInputChange}
-          className="rounded border border-borde bg-superficie px-3 py-2"
-        />
-      </label>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="etiqueta">
+              Sexo
+              <select name="sexo" value={sexo} onChange={onInputChange} className="campo">
+                <option value="">Sin indicar</option>
+                <option value="H">Hombre</option>
+                <option value="M">Mujer</option>
+              </select>
+            </label>
 
-      <label className="flex flex-col gap-1 text-tinta">
-        Sexo
-        <select
-          name="sexo"
-          value={sexo}
-          onChange={onInputChange}
-          className="rounded border border-borde bg-superficie px-3 py-2"
-        >
-          <option value="">Sin indicar</option>
-          <option value="H">Hombre</option>
-          <option value="M">Mujer</option>
-        </select>
-      </label>
+            <label className="etiqueta">
+              Peso en kg
+              <input
+                type="number"
+                name="peso"
+                value={peso}
+                onChange={onInputChange}
+                step="0.1"
+                min="10"
+                max="250"
+                placeholder="Opcional"
+                className="campo"
+              />
+            </label>
+          </div>
 
-      <label className="flex flex-col gap-1 text-tinta">
-        Peso en kg (opcional)
-        <input
-          type="number"
-          name="peso"
-          value={peso}
-          onChange={onInputChange}
-          step="0.1"
-          min="10"
-          max="250"
-          className="rounded border border-borde bg-superficie px-3 py-2"
-        />
-      </label>
-
-      <button type="submit" className="rounded bg-primario px-4 py-2 text-white">
-        Guardar
-      </button>
-      {error && <p className="text-tenue">{error}</p>}
-    </form>
+          <Button type="submit">Guardar</Button>
+          {error && <p className="text-sm text-tenue">{error}</p>}
+        </form>
+      </Card.Content>
+    </Card>
   )
 }
