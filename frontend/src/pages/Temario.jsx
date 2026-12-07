@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router'
+import { Button, Card } from '@heroui/react'
 import { acceder, primerError } from '../api/cliente'
 import { useForm } from '../hooks/useForm'
 import { Disciplina } from '../components/Disciplina'
@@ -12,6 +13,7 @@ export const Temario = () => {
   const [elegida, setElegida] = useState(null)
   const [error, setError] = useState(null)
   const [esPropietario, setEsPropietario] = useState(false)
+  const [creando, setCreando] = useState(false)
   const { nombre, arte, formState, onInputChange, onResetForm } = useForm({
     nombre: '',
     arte: '',
@@ -20,7 +22,9 @@ export const Temario = () => {
   useEffect(() => {
     const cargar = async () => {
       const respDisciplinas = await acceder(`${ruta}disciplinas/`)
-      setDisciplinas(await respDisciplinas.json())
+      const lista = await respDisciplinas.json()
+      setDisciplinas(lista)
+      if (lista.length > 0) setElegida(lista[0].id)
       const respArtes = await acceder(`${ruta}artes/`)
       setArtes(await respArtes.json())
 
@@ -47,6 +51,7 @@ export const Temario = () => {
     setDisciplinas([...disciplinas, datos])
     setElegida(datos.id)
     setError(null)
+    setCreando(false)
     onResetForm()
   }
 
@@ -57,51 +62,76 @@ export const Temario = () => {
 
   return (
     <>
-      <h1 className="text-2xl font-bold text-tinta">Temario</h1>
+      <h1 className="titulo text-4xl">Temario</h1>
 
-      <div className="flex w-full max-w-sm flex-wrap gap-2">
+      <div className="flex w-full flex-wrap gap-2">
         {disciplinas.map((d) => (
           <button
             key={d.id}
             onClick={() => setElegida(d.id)}
-            className={`rounded border px-3 py-1 ${
-              d.id === elegida ? 'border-primario text-primario' : 'border-borde text-tinta'
+            className={`chapa px-4 py-1.5 text-sm ${
+              d.id === elegida ? 'bg-primario text-white' : 'bg-elevada text-tinta hover:bg-borde'
             }`}
           >
             {d.nombre}
           </button>
         ))}
+        {esPropietario && !creando && (
+          <Button size="sm" variant="ghost" onPress={() => setCreando(true)}>
+            + Nueva disciplina
+          </Button>
+        )}
       </div>
-      {esPropietario && (
-        <form onSubmit={crear} className="flex w-full max-w-sm flex-col gap-2">
-          <h2 className="text-xl font-bold text-tinta">Nueva disciplina</h2>
-          <input
-            name="nombre"
-            value={nombre}
-            onChange={onInputChange}
-            placeholder="Judo adultos"
-            required
-            className="rounded border border-borde bg-superficie px-3 py-2"
-          />
-          <div className="flex gap-2">
-            <select
-              name="arte"
-              value={arte}
-              onChange={onInputChange}
-              required
-              className="flex-1 rounded border border-borde bg-superficie px-3 py-2"
-            >
-              <option value="">Arte marcial</option>
-              {artes.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.nombre}
-                </option>
-              ))}
-            </select>
-            <button className="rounded bg-primario px-4 py-2 text-white">Crear</button>
-          </div>
-          {error && <p className="text-primario">{error}</p>}
-        </form>
+
+      {creando && (
+        <Card className="w-full max-w-md">
+          <Card.Header>
+            <Card.Title className="text-lg">Nueva disciplina</Card.Title>
+          </Card.Header>
+          <Card.Content>
+            <form onSubmit={crear} className="flex flex-col gap-3">
+              <label className="etiqueta">
+                Nombre
+                <input
+                  name="nombre"
+                  value={nombre}
+                  onChange={onInputChange}
+                  placeholder="Judo adultos"
+                  required
+                  className="campo"
+                />
+              </label>
+              <label className="etiqueta">
+                Arte marcial
+                <select
+                  name="arte"
+                  value={arte}
+                  onChange={onInputChange}
+                  required
+                  className="campo"
+                >
+                  <option value="">Elige uno</option>
+                  {artes.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.nombre}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div className="flex gap-2">
+                <Button type="submit">Crear</Button>
+                <Button variant="ghost" onPress={() => setCreando(false)}>
+                  Cancelar
+                </Button>
+              </div>
+              {error && <p className="text-sm text-primario">{error}</p>}
+            </form>
+          </Card.Content>
+        </Card>
+      )}
+
+      {disciplinas.length === 0 && !creando && (
+        <p className="text-tenue">Todavía no hay disciplinas.</p>
       )}
 
       {elegida && (

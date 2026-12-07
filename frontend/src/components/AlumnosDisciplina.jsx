@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Button, Card } from '@heroui/react'
 import { acceder, primerError } from '../api/cliente'
 import { useForm } from '../hooks/useForm'
 import { Link } from 'react-router'
@@ -42,63 +43,66 @@ export const AlumnosDisciplina = ({ gimnasioId, ruta, disciplinaId, grados }) =>
   const finales = grados.filter((g) => !grados.some((otro) => otro.padre === g.id))
 
   return (
-    <section className="flex flex-col gap-2">
-      <h3 className="font-bold text-tinta">Alumnos ({apuntados.length})</h3>
-      <ul className="flex flex-col gap-1">
-        {apuntados.map((a) => (
-          <li
-            key={a.id}
-            className="flex items-center gap-3 rounded border border-borde bg-superficie px-3 py-2"
-          >
-            <span
-              className="h-4 w-4 rounded-full border border-borde"
-              style={{ backgroundColor: a.grado.color || 'transparent' }}
-            />
-            <Link
-              to={`/gimnasios/${gimnasioId}/alumnos/${a.usuario.id}`}
-              className="flex-1 text-tinta underline"
-            >
-              {a.usuario.first_name} {a.usuario.last_name}
-            </Link>
-            <span className="text-tenue">{a.grado.nombre}</span>
-          </li>
-        ))}
-      </ul>
-
-      <form onSubmit={apuntar} className="flex flex-col gap-2">
-        <select
-          name="usuario"
-          value={usuario}
-          onChange={onInputChange}
-          required
-          className="rounded border border-borde bg-superficie px-3 py-2"
-        >
-          <option value="">Alumno</option>
-          {sinApuntar.map((m) => (
-            <option key={m.id} value={m.usuario.id}>
-              {m.usuario.first_name} {m.usuario.last_name}
-            </option>
+    <Card>
+      <Card.Header>
+        <Card.Title className="text-lg">Alumnos ({apuntados.length})</Card.Title>
+      </Card.Header>
+      <Card.Content className="gap-3">
+        <ul className="flex flex-col divide-y divide-borde">
+          {apuntados.map((a) => (
+            <li key={a.id} className="flex items-center gap-3 py-2.5">
+              <span
+                className="h-4 w-4 shrink-0 rounded-full ring-1 ring-borde"
+                style={{ backgroundColor: a.grado.color || 'transparent' }}
+              />
+              <Link
+                to={`/gimnasios/${gimnasioId}/alumnos/${a.usuario.id}`}
+                className="flex-1 font-semibold text-tinta hover:text-primario"
+              >
+                {a.usuario.first_name} {a.usuario.last_name}
+              </Link>
+              <span className="text-sm text-tenue">{a.grado.nombre}</span>
+            </li>
           ))}
-        </select>
-        <div className="flex gap-2">
+        </ul>
+
+        <form onSubmit={apuntar} className="flex flex-col gap-2 sm:flex-row">
           <select
-            name="grado"
-            value={grado}
+            name="usuario"
+            value={usuario}
             onChange={onInputChange}
             required
-            className="flex-1 rounded border border-borde bg-superficie px-3 py-2"
+            className="campo flex-1"
           >
-            <option value="">Grado inicial</option>
-            {finales.map((g) => (
-              <option key={g.id} value={g.id}>
-                {g.nombre}
+            <option value="">Alumno</option>
+            {sinApuntar.map((m) => (
+              <option key={m.id} value={m.usuario.id}>
+                {m.usuario.first_name} {m.usuario.last_name}
               </option>
             ))}
           </select>
-          <button className="rounded bg-primario px-4 py-2 text-white">Apuntar</button>
-        </div>
-      </form>
-      {error && <p className="text-primario">{error}</p>}
-    </section>
+          <div className="flex gap-2">
+            <select
+              name="grado"
+              value={grado}
+              onChange={onInputChange}
+              required
+              className="campo flex-1"
+            >
+              <option value="">Grado inicial</option>
+              {finales.map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.nombre}
+                </option>
+              ))}
+            </select>
+            <Button type="submit" variant="secondary">
+              Apuntar
+            </Button>
+          </div>
+        </form>
+        {error && <p className="text-sm text-primario">{error}</p>}
+      </Card.Content>
+    </Card>
   )
 }

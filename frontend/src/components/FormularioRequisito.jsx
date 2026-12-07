@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Button } from '@heroui/react'
 import { useForm } from '../hooks/useForm'
 
 export const FormularioRequisito = ({ tipos, alEnviar }) => {
@@ -29,12 +30,7 @@ export const FormularioRequisito = ({ tipos, alEnviar }) => {
 
   return (
     <form onSubmit={enviar} className="flex flex-col gap-2">
-      <select
-        value={tipo}
-        onChange={cambiarTipo}
-        required
-        className="rounded border border-borde bg-fondo px-3 py-2"
-      >
+      <select value={tipo} onChange={cambiarTipo} required className="campo bg-fondo">
         <option value="">Nuevo requisito</option>
         {tipos.map((t) => (
           <option key={t.tipo} value={t.tipo}>
@@ -54,11 +50,13 @@ export const FormularioRequisito = ({ tipos, alEnviar }) => {
             onChange={onInputChange}
             placeholder={obligatorio ? clave : `${clave} (opcional)`}
             required={obligatorio}
-            className="rounded border border-borde bg-fondo px-3 py-2"
+            className="campo bg-fondo"
           />
         ))}
       {elegido && (
-        <button className="rounded bg-primario px-4 py-2 text-white">Añadir requisito</button>
+        <Button type="submit" variant="secondary" className="self-start">
+          Añadir requisito
+        </Button>
       )}
     </form>
   )
