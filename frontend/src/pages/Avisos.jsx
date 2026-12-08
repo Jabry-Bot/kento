@@ -10,7 +10,7 @@ export const Avisos = () => {
 
   return (
     <>
-      <h1 className="titulo">Avisos</h1>
+      <h1 className="titulo text-4xl">Avisos</h1>
       <div className="grid w-full items-start gap-4 lg:grid-cols-2">
         <EnviarAviso gimnasioId={gimnasioId} />
         <Amonestaciones gimnasioId={gimnasioId} rol={gimnasio.rol} />
