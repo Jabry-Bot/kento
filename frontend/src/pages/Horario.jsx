@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
+import { Button } from '@heroui/react'
 import { acceder } from '../api/cliente'
 import { FormularioHorario } from '../components/FormularioHorario'
 
@@ -88,14 +89,17 @@ export const Horario = () => {
       left: `calc(${(carril * 100) / total}% + 2px)`,
       width: `calc(${100 / total}% - 4px)`,
     }
-    const aspecto = `absolute flex flex-col overflow-hidden rounded-md border border-borde px-1.5 py-1 text-xs leading-tight ${
-      clase.cancelada ? 'bg-fondo text-tenue line-through' : 'bg-superficie text-tinta shadow-sm'
+    const aspecto = `absolute flex flex-col overflow-hidden rounded-lg border-l-2 px-1.5 py-1 text-xs leading-tight ${
+      clase.cancelada
+        ? 'border-borde bg-fondo text-tenue line-through'
+        : 'border-primario bg-elevada text-tinta'
     }`
     const resumen = [
       `${clase.hora_inicio.slice(0, 5)}–${clase.hora_fin.slice(0, 5)}`,
       clase.disciplina_nombre,
       clase.grupo,
       clase.sala_nombre,
+      clase.entrenador_nombre,
       clase.cancelada && 'Cancelada',
     ]
       .filter(Boolean)
@@ -118,6 +122,9 @@ export const Horario = () => {
           {estilo.height >= 60 && clase.sala_nombre && (
             <span className="truncate text-tenue">{clase.sala_nombre}</span>
           )}
+          {estilo.height >= 60 && clase.entrenador_nombre && (
+            <span className="truncate text-tenue">{clase.entrenador_nombre}</span>
+          )}
         </>
       )
 
@@ -132,7 +139,7 @@ export const Horario = () => {
           state={{ clase }}
           title={resumen}
           style={estilo}
-          className={`${aspecto} hover:border-tinta`}
+          className={`${aspecto} hover:bg-borde`}
         >
           {contenido}
         </Link>
@@ -149,41 +156,33 @@ export const Horario = () => {
     <>
       <div className="flex w-full flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="titulo">Horario</h1>
+          <h1 className="titulo text-4xl">Horario</h1>
           <p className="text-tenue">
             {corto(dias[0])} – {corto(dias[6])}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <div className="flex overflow-hidden rounded-md border border-borde bg-superficie">
-            <button
-              onClick={() => cambiarSemana(-7)}
-              aria-label="Semana anterior"
-              className="px-3 py-2 text-tinta hover:bg-fondo"
-            >
-              ‹
-            </button>
-            <button
-              onClick={() => cambiarSemana(0)}
-              className="border-x border-borde px-3 py-2 text-sm font-medium text-tinta hover:bg-fondo"
-            >
-              Esta semana
-            </button>
-            <button
-              onClick={() => cambiarSemana(7)}
-              aria-label="Semana siguiente"
-              className="px-3 py-2 text-tinta hover:bg-fondo"
-            >
-              ›
-            </button>
-          </div>
+          <Button
+            variant="secondary"
+            aria-label="Semana anterior"
+            onPress={() => cambiarSemana(-7)}
+          >
+            ‹
+          </Button>
+          <Button variant="secondary" onPress={() => cambiarSemana(0)}>
+            Esta semana
+          </Button>
+          <Button
+            variant="secondary"
+            aria-label="Semana siguiente"
+            onPress={() => cambiarSemana(7)}
+          >
+            ›
+          </Button>
           {esEntrenador && (
-            <button
-              onClick={() => setCreando(!creando)}
-              className={creando ? 'boton-secundario' : 'boton'}
-            >
+            <Button variant={creando ? 'tertiary' : 'primary'} onPress={() => setCreando(!creando)}>
               {creando ? 'Cancelar' : 'Nuevo horario'}
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -192,7 +191,7 @@ export const Horario = () => {
         <Link
           to={`/gimnasios/${gimnasioId}/clases/${enCurso.id}/escanear`}
           state={{ clase: enCurso }}
-          className="tarjeta flex w-full items-center justify-between gap-3 hover:border-tinta"
+          className="tarjeta flex w-full items-center justify-between gap-3 hover:bg-elevada"
         >
           <div>
             <p className="text-sm text-tenue">Clase en curso</p>
@@ -220,7 +219,7 @@ export const Horario = () => {
           <button
             key={dia}
             onClick={() => setElegido(posicion)}
-            className={`flex flex-col items-center rounded-md py-1.5 text-xs font-medium ${
+            className={`flex flex-col items-center rounded-xl py-1.5 text-xs font-medium ${
               posicion === diaVisible ? 'bg-primario text-white' : 'bg-superficie text-tinta'
             }`}
           >
@@ -234,15 +233,15 @@ export const Horario = () => {
         ))}
       </div>
 
-      <div className="w-full overflow-hidden rounded-lg border border-borde bg-superficie">
-        <div className="hidden border-b border-borde md:grid md:grid-cols-[3.5rem_repeat(7,minmax(0,1fr))]">
-          <span />
+      <div className="w-full overflow-hidden rounded-3xl bg-superficie">
+        <div className="hidden border-b border-borde md:flex">
+          <span className="w-14 shrink-0" />
           {dias.map((dia, posicion) => (
             <div
               key={dia}
-              className={`flex items-center justify-center gap-1.5 border-l border-borde py-2 text-sm font-medium ${
-                posicion === diaVisible ? 'flex' : 'hidden md:flex'
-              } ${dia === deHoy ? 'text-primario' : 'text-tenue'}`}
+              className={`flex flex-1 items-center justify-center gap-1.5 border-l border-borde py-2 text-sm font-medium ${
+                dia === deHoy ? 'text-primario' : 'text-tenue'
+              }`}
             >
               {NOMBRES[posicion]}
               <span
@@ -256,8 +255,8 @@ export const Horario = () => {
           ))}
         </div>
 
-        <div className="grid grid-cols-[3rem_1fr] md:grid-cols-[3.5rem_repeat(7,minmax(0,1fr))]">
-          <div className="relative" style={{ height: alto }}>
+        <div className="flex">
+          <div className="relative w-12 shrink-0 md:w-14" style={{ height: alto }}>
             {horas.map((hora, posicion) => (
               <span
                 key={hora}
@@ -277,7 +276,7 @@ export const Horario = () => {
             return (
               <div
                 key={dia}
-                className={`relative border-l border-borde ${posicion === diaVisible ? 'block' : 'hidden md:block'} ${
+                className={`relative flex-1 border-l border-borde ${posicion === diaVisible ? 'block' : 'hidden md:block'} ${
                   dia === deHoy ? 'bg-primario/5' : ''
                 }`}
                 style={{ height: alto }}
