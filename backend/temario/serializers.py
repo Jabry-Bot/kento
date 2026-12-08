@@ -13,9 +13,11 @@ class ArteMarcialSerializer(serializers.ModelSerializer):
 
 
 class RequisitoSerializer(serializers.ModelSerializer):
+    texto = serializers.CharField(source="describir", read_only=True)
+
     class Meta:
         model = Requisito
-        fields = ["id", "tipo", "parametros"]
+        fields = ["id", "tipo", "parametros", "texto"]
 
     def validate(self, datos):
         try:

@@ -48,6 +48,11 @@ urlpatterns = [
         name="ascender",
     ),
     path(
+        "disciplinas/<int:disciplina_id>/alumnos/<int:usuario_id>/visto-bueno/",
+        views.visto_bueno,
+        name="visto_bueno",
+    ),
+    path(
         "disciplinas/<int:disciplina_id>/convocatorias/",
         views.convocatorias,
         name="convocatorias",

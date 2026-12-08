@@ -131,6 +131,9 @@ class Requisito(models.Model):
         if tipo:
             tipo.validar(self.parametros)
 
+    def describir(self):
+        return TIPOS[self.tipo].describir(self.parametros)
+
     def __str__(self):
         return f"{self.grado} - {self.tipo}"
 
@@ -213,8 +216,9 @@ class DisciplinaAlumno(models.Model):
             tipo = TIPOS[requisito.tipo]
             requisitos.append(
                 {
-                    "texto": tipo.texto,
-                    "parametros": requisito.parametros,
+                    "tipo": requisito.tipo,
+                    "texto": requisito.describir(),
+                    "avance": tipo.avance(requisito.parametros, self, grado),
                     "cumple": tipo.cumple(requisito.parametros, self, grado),
                 }
             )
@@ -228,6 +232,28 @@ class DisciplinaAlumno(models.Model):
         return HistorialGrado.objects.create(
             usuario=self.usuario, grado=grado, motivo=motivo, examen=examen
         )
+
+
+class VistoBueno(models.Model):
+    usuario = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="vistos_buenos"
+    )
+    grado = models.ForeignKey(
+        Grado, on_delete=models.CASCADE, related_name="vistos_buenos"
+    )
+    entrenador = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="vistos_buenos_dados",
+    )
+    fecha = models.DateField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ("usuario", "grado")
+
+    def __str__(self):
+        return f"{self.usuario} - {self.grado}"
 
 
 class Progreso(models.Model):

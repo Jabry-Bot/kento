@@ -46,7 +46,12 @@ def artes(request, gimnasio_id):
 def tipos_requisito(request, gimnasio_id):
     return Response(
         [
-            {"tipo": tipo, "texto": requisito.texto, "parametros": requisito.parametros}
+            {
+                "tipo": tipo,
+                "texto": requisito.texto,
+                "parametros": requisito.parametros,
+                "etiquetas": requisito.etiquetas,
+            }
             for tipo, requisito in TIPOS.items()
         ]
     )
@@ -244,6 +249,12 @@ def progreso(request, gimnasio_id, disciplina_id, usuario_id):
                 }
             )
 
+    faltan_obligatorios = any(
+        o["obligatorio"] and o["estado"] != "superado" for o in objetivos
+    )
+    cumple_requisitos = all(r["cumple"] for r in requisitos)
+    listo = bool(grado) and cumple_requisitos and not faltan_obligatorios
+
     return Response(
         {
             "grado": inscripcion.grado_actual().nombre,
@@ -251,7 +262,7 @@ def progreso(request, gimnasio_id, disciplina_id, usuario_id):
             "tipo_ascenso": grado.tipo_ascenso if grado else None,
             "requisitos": requisitos,
             "objetivos": objetivos,
-            "listo": bool(grado) and all(r["cumple"] for r in requisitos),
+            "listo": listo,
         }
     )
 
@@ -307,6 +318,37 @@ def ascender(request, gimnasio_id, disciplina_id, usuario_id):
         texto=f"Has conseguido el grado {grado.nombre}",
     )
     return Response({"grado": grado.nombre})
+
+
+@api_view(["POST", "DELETE"])
+@permission_classes([EsEntrenador])
+def visto_bueno(request, gimnasio_id, disciplina_id, usuario_id):
+    if usuario_id == request.user.id:
+        return Response({"error": "No puedes darte el visto bueno a ti mismo"}, status=403)
+    inscripcion = get_object_or_404(
+        DisciplinaAlumno,
+        disciplina_id=disciplina_id,
+        disciplina__gimnasio_id=gimnasio_id,
+        usuario_id=usuario_id,
+        active=True,
+    )
+    grado = inscripcion.siguiente_grado()
+    if not grado:
+        return Response({"error": "Ya tiene el último grado"}, status=400)
+
+    if request.method == "DELETE":
+        VistoBueno.objects.filter(usuario_id=usuario_id, grado=grado).delete()
+        return Response(status=204)
+
+    VistoBueno.objects.get_or_create(
+        usuario_id=usuario_id, grado=grado, defaults={"entrenador": request.user}
+    )
+    Notificacion.objects.create(
+        usuario_id=usuario_id,
+        titulo="Visto bueno del entrenador",
+        texto=f"Tu entrenador te ve preparado para {grado.nombre}",
+    )
+    return Response(status=201)
 
 
 @api_view(["GET", "POST"])

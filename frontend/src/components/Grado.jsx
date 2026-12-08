@@ -37,15 +37,8 @@ export const Grado = ({ grado, bloques, tipos, ruta, enviar, borrar }) => {
     if (nivel !== grado.nivel) cambiarGrado({ nivel })
   }
 
-  const textoRequisito = (requisito) => {
-    const tipo = tipos.find((t) => t.tipo === requisito.tipo)
-    const valores = Object.entries(requisito.parametros).map(
-      ([clave, valor]) => `${clave}: ${valor}`,
-    )
-    return `${tipo ? tipo.texto : requisito.tipo} (${valores.join(', ')})`
-  }
-
   const nombreBloque = (id) => bloques.find((b) => b.id === id)?.nombre
+  const tiposLibres = tipos.filter((t) => !grado.requisitos.some((r) => r.tipo === t.tipo))
 
   return (
     <div className="rounded-2xl bg-elevada">
@@ -107,7 +100,7 @@ export const Grado = ({ grado, bloques, tipos, ruta, enviar, borrar }) => {
             <ul className="flex flex-col gap-1">
               {grado.requisitos.map((requisito) => (
                 <li key={requisito.id} className="flex items-center justify-between gap-2">
-                  <span className="text-tinta">{textoRequisito(requisito)}</span>
+                  <span className="text-tinta">{requisito.texto}</span>
                   <Button
                     size="sm"
                     variant="ghost"
@@ -119,7 +112,7 @@ export const Grado = ({ grado, bloques, tipos, ruta, enviar, borrar }) => {
                 </li>
               ))}
             </ul>
-            <FormularioRequisito tipos={tipos} alEnviar={crearRequisito} />
+            <FormularioRequisito tipos={tiposLibres} alEnviar={crearRequisito} />
           </section>
 
           <section className="flex flex-col gap-2">

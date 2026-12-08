@@ -39,20 +39,31 @@ export const FormularioRequisito = ({ tipos, alEnviar }) => {
         ))}
       </select>
 
-      {elegido &&
-        Object.entries(elegido.parametros).map(([clave, obligatorio]) => (
-          <input
-            key={clave}
-            type="number"
-            min="0"
-            name={clave}
-            value={valores[clave] ?? ''}
-            onChange={onInputChange}
-            placeholder={obligatorio ? clave : `${clave} (opcional)`}
-            required={obligatorio}
-            className="campo bg-fondo"
-          />
-        ))}
+      {elegido && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {Object.entries(elegido.parametros).map(([clave, obligatorio]) => (
+            <label key={clave} className="etiqueta">
+              {elegido.etiquetas[clave]}
+              <input
+                type="number"
+                min="0"
+                max={clave === 'porcentaje' ? 100 : undefined}
+                name={clave}
+                value={valores[clave] ?? ''}
+                onChange={onInputChange}
+                placeholder={obligatorio ? '' : 'Opcional'}
+                required={obligatorio}
+                className="campo bg-fondo"
+              />
+            </label>
+          ))}
+        </div>
+      )}
+      {tipo === 'aprobacion' && (
+        <p className="text-sm text-tenue">
+          El entrenador lo marcará desde la ficha de cada alumno.
+        </p>
+      )}
       {elegido && (
         <Button type="submit" variant="secondary" className="self-start">
           Añadir requisito

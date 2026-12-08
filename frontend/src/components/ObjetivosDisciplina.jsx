@@ -46,6 +46,9 @@ export const ObjetivosDisciplina = ({ gimnasioId, disciplina, usuarioId, editabl
     if (nota !== null) evaluar(objetivo, { nota })
   }
 
+  const cambiarVistoBueno = (requisito) =>
+    enviar(`${ruta}visto-bueno/`, { method: requisito.cumple ? 'DELETE' : 'POST' })
+
   const ascender = async () => {
     if (await enviar(`${ruta}ascender/`, { method: 'POST' })) alSubir()
   }
@@ -120,19 +123,44 @@ export const ObjetivosDisciplina = ({ gimnasioId, disciplina, usuarioId, editabl
       )}
 
       {progreso.requisitos.length > 0 && (
-        <ul className="flex flex-wrap gap-2">
+        <ul className="grid gap-2 sm:grid-cols-2">
           {progreso.requisitos.map((requisito) => (
-            <li
-              key={requisito.texto}
-              className={`chapa ${
-                requisito.cumple ? 'bg-green-500/15 text-green-400' : 'bg-elevada text-tenue'
-              }`}
-            >
-              {requisito.cumple ? '✓' : '·'} {requisito.texto}
-              {Object.keys(requisito.parametros).length > 0 &&
-                ` (${Object.entries(requisito.parametros)
-                  .map(([clave, valor]) => `${clave}: ${valor}`)
-                  .join(', ')})`}
+            <li key={requisito.tipo} className="flex items-center gap-3 rounded-2xl bg-elevada p-3">
+              <span
+                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-bold ${
+                  requisito.cumple ? 'bg-green-500/15 text-green-400' : 'bg-fondo text-tenue'
+                }`}
+              >
+                {requisito.cumple ? '✓' : '·'}
+              </span>
+              <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                <span className="text-sm text-tinta">{requisito.texto}</span>
+                {requisito.avance && (
+                  <ProgressBar
+                    size="sm"
+                    value={Math.min(requisito.avance.actual, requisito.avance.meta)}
+                    maxValue={requisito.avance.meta || 1}
+                    color={requisito.cumple ? 'success' : 'accent'}
+                    aria-label={requisito.texto}
+                  >
+                    <span className="text-xs text-tenue">
+                      {requisito.avance.actual} de {requisito.avance.meta} {requisito.avance.unidad}
+                    </span>
+                    <ProgressBar.Track>
+                      <ProgressBar.Fill />
+                    </ProgressBar.Track>
+                  </ProgressBar>
+                )}
+              </div>
+              {editable && requisito.tipo === 'aprobacion' && (
+                <Button
+                  size="sm"
+                  variant={requisito.cumple ? 'ghost' : 'secondary'}
+                  onPress={() => cambiarVistoBueno(requisito)}
+                >
+                  {requisito.cumple ? 'Quitar' : 'Dar visto bueno'}
+                </Button>
+              )}
             </li>
           ))}
         </ul>
