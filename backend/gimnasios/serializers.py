@@ -153,6 +153,7 @@ class FichaAlumnoSerializer(MiembroSerializer):
             "ultimo_mes": len([dia for dia in dias if (hoy - dia).days < 30]),
             "total": len(dias),
             "ultima": dias[-1] if dias else None,
+            "racha": obj.racha(),
         }
 
     def get_combates(self, obj):

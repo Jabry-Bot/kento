@@ -4,6 +4,7 @@ import { AlertDialog, Button } from '@heroui/react'
 import { acceder } from '../api/cliente'
 import { AQuienAtender } from '../components/AQuienAtender'
 import { Amonestaciones } from '../components/Amonestaciones'
+import { InicioAlumno } from '../components/InicioAlumno'
 import { Panel } from '../components/Panel'
 
 export const Gimnasio = () => {
@@ -45,6 +46,7 @@ export const Gimnasio = () => {
 
       {esEntrenador && <Panel gimnasioId={gimnasioId} />}
       {esEntrenador && <AQuienAtender gimnasioId={gimnasioId} />}
+      {!esEntrenador && <InicioAlumno gimnasioId={gimnasioId} />}
       {!esEntrenador && <Amonestaciones gimnasioId={gimnasioId} rol={gimnasio.rol} />}
 
       <AlertDialog>

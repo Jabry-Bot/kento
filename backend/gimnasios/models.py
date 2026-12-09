@@ -32,6 +32,10 @@ class Gimnasio(models.Model):
     def __str__(self):
         return self.nombre
 
+    def activar(self):
+        self.estado = "activo"
+        self.save()
+
     def alumnos(self):
         en_disciplina = models.Q(
             usuario__disciplinas__active=True,
@@ -77,6 +81,22 @@ class Membresia(models.Model):
             clase__disciplina__gimnasio=self.gimnasio
         ).values_list("clase__fecha", flat=True)
         return sorted(set(fechas))
+
+    def racha(self):
+        semanas = set()
+        for dia in self.dias_de_clase():
+            semanas.add(dia - timedelta(days=dia.weekday()))
+
+        hoy = timezone.localdate()
+        lunes = hoy - timedelta(days=hoy.weekday())
+        if lunes not in semanas:
+            lunes -= timedelta(weeks=1)
+
+        racha = 0
+        while lunes in semanas:
+            racha += 1
+            lunes -= timedelta(weeks=1)
+        return racha
 
     def calcular_riesgo(self):
         hoy = timezone.localdate()
