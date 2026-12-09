@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Button } from '@heroui/react'
 import { useForm } from '../hooks/useForm'
 import { cuando, paraInput } from '../utils/fecha'
-import { COLOR_PUESTO, METODOS, PUESTOS, nombreRonda } from '../utils/torneo'
+import { METODOS, nombreRonda } from '../utils/torneo'
+import { Podio } from './Podio'
 
 const Combate = ({ combate, elegido, alElegir }) => {
   const pase = combate.ganador && !combate.azul
@@ -171,18 +172,7 @@ export const Cuadro = ({ categoria, editable, salas, apuntar, programar }) => {
         <p className="text-sm text-primario">Solo hay un competidor: muévelo o descártalo</p>
       )}
 
-      {categoria.podio.length > 0 && (
-        <ul className="flex flex-wrap gap-2">
-          {categoria.podio.map((puesto) => (
-            <li
-              key={puesto.puesto + puesto.nombre}
-              className={`chapa ${COLOR_PUESTO[puesto.puesto]}`}
-            >
-              {PUESTOS[puesto.puesto]} · {puesto.nombre}
-            </li>
-          ))}
-        </ul>
-      )}
+      {categoria.podio.length > 0 && <Podio podio={categoria.podio} />}
 
       {rondas.length > 0 && (
         <div className="flex gap-4 overflow-x-auto pb-2">

@@ -63,6 +63,7 @@ def torneo(request, gimnasio_id, torneo_id):
         inscripciones = inscripciones.filter(usuario=request.user, estado="participa")
         if not inscripciones.exists():
             return Response({"error": "No estás inscrito"}, status=404)
+        categorias = categorias.filter(inscripciones__in=inscripciones)
         if torneo.estado in ("borrador", "inscripcion", "revision"):
             categorias = []
 

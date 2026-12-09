@@ -26,9 +26,15 @@ export const COLOR_ESTADO = {
 }
 
 export const COLOR_PUESTO = {
-  oro: 'bg-yellow-400/15 text-yellow-300',
-  plata: 'bg-gray-300/15 text-gray-200',
-  bronce: 'bg-orange-400/15 text-orange-300',
+  oro: 'bg-yellow-400',
+  plata: 'bg-gray-300',
+  bronce: 'bg-orange-400',
+}
+
+export const ALTURA_PUESTO = {
+  oro: 'h-24',
+  plata: 'h-16',
+  bronce: 'h-10',
 }
 
 export const SIGUIENTE_PASO = {
