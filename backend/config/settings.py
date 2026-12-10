@@ -49,6 +49,9 @@ CORS_ALLOWED_ORIGINS = get_env_list("CORS_ALLOWED_ORIGINS")
 # para crear los enlaces de las invitaciones
 FRONTEND_URL = get_env("FRONTEND_URL", "http://localhost:5173")
 
+STRIPE_SECRET_KEY = get_env("STRIPE_SECRET_KEY", "")
+PRECIO_ALTA = 4900
+
 # Verificamos el login
 GOOGLE_CLIENT_ID = get_env("GOOGLE_CLIENT_ID", "")
 

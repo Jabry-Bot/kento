@@ -10,3 +10,4 @@ requests>=2.32
 Pillow>=11
 channels>=4.3
 daphne>=4.2
+stripe>=17

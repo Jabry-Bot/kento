@@ -28,7 +28,8 @@ export const SinGimnasio = ({ alCrear }) => {
       <Card.Header>
         <Card.Title className="text-lg">Crea tu gimnasio</Card.Title>
         <Card.Description>
-          Serás su propietario. Cuando esté activo podrás invitar a entrenadores y alumnos.
+          Serás su propietario. Se activa con un pago único y después podrás invitar a entrenadores
+          y alumnos.
         </Card.Description>
       </Card.Header>
       <Card.Content>

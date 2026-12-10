@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+import stripe
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.mail import send_mail
@@ -34,6 +35,61 @@ def gimnasios(request):
             usuario=request.user, gimnasio=gimnasio, rol="propietario"
         )
         return Response(gimnasio_srz.data, status=201)
+
+
+@api_view(["POST"])
+def pagar_gimnasio(request, gimnasio_id):
+    membresia = Membresia.objects.filter(
+        usuario=request.user, gimnasio_id=gimnasio_id, rol="propietario", active=True
+    ).first()
+    if membresia is None:
+        return Response({"error": "No eres el propietario de este gimnasio"}, status=403)
+    gimnasio = membresia.gimnasio
+    if gimnasio.estado != "pendiente":
+        return Response({"error": "Este gimnasio ya está activo"}, status=400)
+
+    producto = {
+        "currency": "eur",
+        "unit_amount": settings.PRECIO_ALTA,
+        "product_data": {"name": f"Alta de {gimnasio.nombre} en Kento"},
+    }
+    try:
+        sesion = stripe.checkout.Session.create(
+            api_key=settings.STRIPE_SECRET_KEY,
+            mode="payment",
+            line_items=[{"price_data": producto, "quantity": 1}],
+            customer_email=request.user.email,
+            metadata={"gimnasio_id": gimnasio.id},
+            success_url=f"{settings.FRONTEND_URL}/?pago={{CHECKOUT_SESSION_ID}}",
+            cancel_url=f"{settings.FRONTEND_URL}/",
+        )
+    except stripe.StripeError:
+        return Response({"error": "No se ha podido iniciar el pago"}, status=502)
+    return Response({"url": sesion.url})
+
+
+@api_view(["POST"])
+def confirmar_pago(request):
+    try:
+        sesion = stripe.checkout.Session.retrieve(
+            request.data.get("sesion", ""), api_key=settings.STRIPE_SECRET_KEY
+        )
+    except stripe.StripeError:
+        return Response({"error": "Ese pago no existe"}, status=400)
+    if sesion.payment_status != "paid":
+        return Response({"error": "El pago no se ha completado"}, status=400)
+
+    membresia = Membresia.objects.filter(
+        usuario=request.user,
+        gimnasio_id=sesion.metadata["gimnasio_id"],
+        rol="propietario",
+    ).first()
+    if membresia is None:
+        return Response({"error": "No eres el propietario de este gimnasio"}, status=403)
+
+    gimnasio = membresia.gimnasio
+    gimnasio.activar()
+    return Response(GimnasioSerializer(gimnasio).data)
 
 
 @api_view(["GET"])
