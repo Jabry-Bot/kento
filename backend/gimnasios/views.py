@@ -234,6 +234,9 @@ def dar_de_baja(request, gimnasio_id, membresia_id):
     if not membresia:
         return Response({"error": "Este miembro no existe"}, status=404)
 
+    if membresia.usuario == request.user:
+        return Response({"error": "Para irte usa Salir del gimnasio"}, status=400)
+
     if membresia.rol != "alumno" and request.membresia.rol != "propietario":
         return Response(
             {"error": "Solo un propietario puede realizar esta accion"},

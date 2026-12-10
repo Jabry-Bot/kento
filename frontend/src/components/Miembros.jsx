@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { AlertDialog, Avatar, Button, Card } from '@heroui/react'
 import { acceder } from '../api/cliente'
+import { useSesion } from '../stores/useSesion'
 
 const SEXOS = { H: 'Hombre', M: 'Mujer' }
 
@@ -17,6 +18,7 @@ export const Miembros = ({ gimnasioId, equipo = false }) => {
   const [miembros, setMiembros] = useState([])
   const [busqueda, setBusqueda] = useState('')
   const [aDarBaja, setADarBaja] = useState(null)
+  const yo = useSesion((estado) => estado.usuario)
   const ruta = `/api/gimnasios/${gimnasioId}/miembros/`
   const rutaLista = equipo ? `/api/gimnasios/${gimnasioId}/equipo/` : ruta
 
@@ -87,7 +89,7 @@ export const Miembros = ({ gimnasioId, equipo = false }) => {
                   {equipo ? miembro.rol : resumenFicha(miembro.ficha)}
                 </p>
               </div>
-              {(equipo || miembro.rol === 'alumno') && (
+              {(equipo || miembro.rol === 'alumno') && miembro.usuario.id !== yo.id && (
                 <Button
                   variant="ghost"
                   size="sm"

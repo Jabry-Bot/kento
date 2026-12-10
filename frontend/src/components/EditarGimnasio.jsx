@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Avatar, Button, Card } from '@heroui/react'
 import { acceder, primerError } from '../api/cliente'
 import { useForm } from '../hooks/useForm'
 
@@ -33,39 +34,52 @@ export const EditarGimnasio = ({ gimnasio, alGuardar }) => {
   }
 
   return (
-    <form onSubmit={guardar} className="flex w-full max-w-sm flex-col gap-3">
-      <h2 className="text-xl font-bold text-tinta">Datos del gimnasio</h2>
+    <Card className="w-full">
+      <Card.Header>
+        <Card.Title className="text-xl font-bold">Datos del gimnasio</Card.Title>
+      </Card.Header>
 
-      {gimnasio.logo && (
-        <img src={gimnasio.logo} alt="" className="h-20 w-20 rounded object-cover" />
-      )}
-      <input
-        type="file"
-        accept="image/*"
-        onChange={(e) => setLogo(e.target.files[0])}
-        className="text-tenue"
-      />
+      <Card.Content>
+        <form onSubmit={guardar} className="flex flex-col gap-4">
+          <div className="flex items-center gap-4">
+            <Avatar color="accent" size="lg">
+              {gimnasio.logo && <Avatar.Image src={gimnasio.logo} alt="" />}
+              <Avatar.Fallback>{gimnasio.nombre[0]}</Avatar.Fallback>
+            </Avatar>
+            <label className="etiqueta">
+              Logo
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => setLogo(e.target.files[0])}
+                className="text-sm text-tenue file:mr-3 file:rounded-full file:border-0 file:bg-elevada file:px-3 file:py-1.5 file:text-tinta"
+              />
+            </label>
+          </div>
 
-      <input
-        name="nombre"
-        value={nombre}
-        onChange={onInputChange}
-        placeholder="Nombre del gimnasio"
-        required
-        className="rounded border border-borde bg-superficie px-3 py-2"
-      />
-      <input
-        name="ciudad"
-        value={ciudad}
-        onChange={onInputChange}
-        placeholder="Ciudad"
-        className="rounded border border-borde bg-superficie px-3 py-2"
-      />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="etiqueta">
+              Nombre
+              <input
+                name="nombre"
+                value={nombre}
+                onChange={onInputChange}
+                required
+                className="campo"
+              />
+            </label>
+            <label className="etiqueta">
+              Ciudad
+              <input name="ciudad" value={ciudad} onChange={onInputChange} className="campo" />
+            </label>
+          </div>
 
-      <button type="submit" className="rounded bg-primario px-4 py-2 text-white">
-        Guardar
-      </button>
-      {mensaje && <p className="text-tenue">{mensaje}</p>}
-    </form>
+          <div className="flex items-center gap-3">
+            <Button type="submit">Guardar</Button>
+            {mensaje && <p className="text-sm text-tenue">{mensaje}</p>}
+          </div>
+        </form>
+      </Card.Content>
+    </Card>
   )
 }

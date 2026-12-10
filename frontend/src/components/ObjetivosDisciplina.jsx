@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { AlertDialog, Button, Chip, ProgressBar } from '@heroui/react'
 import { acceder, primerError } from '../api/cliente'
+import { DialogoTexto } from './DialogoTexto'
 
 const ESTADOS = {
   superado: { texto: 'Superado', color: 'bg-green-500/15 text-green-400' },
@@ -12,6 +13,7 @@ export const ObjetivosDisciplina = ({ gimnasioId, disciplina, usuarioId, editabl
   const [progreso, setProgreso] = useState(null)
   const [error, setError] = useState(null)
   const [cambios, setCambios] = useState(0)
+  const [anotando, setAnotando] = useState(null)
   const ruta = `/api/gimnasios/${gimnasioId}/temario/disciplinas/${disciplina.id}/alumnos/${usuarioId}/`
 
   useEffect(() => {
@@ -41,9 +43,9 @@ export const ObjetivosDisciplina = ({ gimnasioId, disciplina, usuarioId, editabl
       body: JSON.stringify({ estado: objetivo.estado, nota: objetivo.nota, ...cambio }),
     })
 
-  const anotar = (objetivo) => {
-    const nota = window.prompt('Nota para el alumno', objetivo.nota)
-    if (nota !== null) evaluar(objetivo, { nota })
+  const anotar = (nota) => {
+    evaluar(anotando, { nota })
+    setAnotando(null)
   }
 
   const cambiarVistoBueno = (requisito) =>
@@ -187,7 +189,7 @@ export const ObjetivosDisciplina = ({ gimnasioId, disciplina, usuarioId, editabl
                         size="sm"
                         variant="ghost"
                         className="text-tenue"
-                        onPress={() => anotar(objetivo)}
+                        onPress={() => setAnotando(objetivo)}
                       >
                         Nota
                       </Button>
@@ -217,6 +219,17 @@ export const ObjetivosDisciplina = ({ gimnasioId, disciplina, usuarioId, editabl
         <p className="text-sm text-tenue">El siguiente grado todavía no tiene objetivos.</p>
       )}
       {error && <p className="text-sm text-primario">{error}</p>}
+
+      {anotando && (
+        <DialogoTexto
+          titulo={anotando.titulo}
+          etiqueta="Nota para el alumno"
+          boton="Guardar nota"
+          inicial={anotando.nota}
+          alCerrar={() => setAnotando(null)}
+          alAceptar={anotar}
+        />
+      )}
     </section>
   )
 }

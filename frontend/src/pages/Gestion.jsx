@@ -18,14 +18,14 @@ export const Gestion = () => {
     cargarGimnasio()
   }, [gimnasioId])
 
-  if (gimnasio === null) return <p className="p-6 text-tenue">Cargando...</p>
+  if (gimnasio === null) return <p className="text-tenue">Cargando...</p>
   if (gimnasio === false || gimnasio.rol !== 'propietario') {
-    return <p className="p-6 text-tenue">Solo el propietario puede entrar aquí</p>
+    return <p className="text-tenue">Solo el propietario puede entrar aquí</p>
   }
 
   return (
     <>
-      <h1 className="text-2xl font-bold text-tinta">Gestión de {gimnasio.nombre}</h1>
+      <h1 className="titulo text-4xl">Gestión</h1>
 
       <EditarGimnasio gimnasio={gimnasio} alGuardar={setGimnasio} />
       <Salas gimnasioId={gimnasioId} />

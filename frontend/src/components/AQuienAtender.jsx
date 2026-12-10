@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { Avatar, Button, Card, Chip, Tabs } from '@heroui/react'
 import { acceder } from '../api/cliente'
+import { DialogoTexto } from './DialogoTexto'
 import { dia } from '../utils/fecha'
 
 const NIVELES = { alto: 'Alto', medio: 'Medio' }
@@ -12,6 +13,8 @@ export const AQuienAtender = ({ gimnasioId }) => {
   const [pestana, setPestana] = useState('riesgo')
   const [cambios, setCambios] = useState(0)
   const [mensaje, setMensaje] = useState(null)
+  const [atendiendo, setAtendiendo] = useState(null)
+  const [avisando, setAvisando] = useState(null)
 
   useEffect(() => {
     const cargar = async () => {
@@ -23,9 +26,9 @@ export const AQuienAtender = ({ gimnasioId }) => {
 
   if (!datos) return <p className="text-tenue">Calculando el riesgo de abandono...</p>
 
-  const atender = async (fila) => {
-    const nota = window.prompt(`Nota sobre ${fila.usuario.first_name} (opcional)`, '')
-    if (nota === null) return
+  const atender = async (nota) => {
+    const fila = atendiendo
+    setAtendiendo(null)
     await acceder(`${ruta}${fila.usuario.id}/atendido/`, {
       method: 'POST',
       body: JSON.stringify({ nota }),
@@ -34,9 +37,9 @@ export const AQuienAtender = ({ gimnasioId }) => {
     setCambios((anteriores) => anteriores + 1)
   }
 
-  const avisar = async (usuario) => {
-    const texto = window.prompt(`Mensaje para ${usuario.first_name}`)
-    if (!texto) return
+  const avisar = async (texto) => {
+    const usuario = avisando
+    setAvisando(null)
     const resp = await acceder(`/api/gimnasios/${gimnasioId}/avisos/`, {
       method: 'POST',
       body: JSON.stringify({
@@ -124,10 +127,10 @@ export const AQuienAtender = ({ gimnasioId }) => {
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <Button size="sm" variant="secondary" onPress={() => avisar(fila.usuario)}>
+                    <Button size="sm" variant="secondary" onPress={() => setAvisando(fila.usuario)}>
                       Enviar aviso
                     </Button>
-                    <Button size="sm" variant="ghost" onPress={() => atender(fila)}>
+                    <Button size="sm" variant="ghost" onPress={() => setAtendiendo(fila)}>
                       Atendido
                     </Button>
                   </div>
@@ -164,6 +167,26 @@ export const AQuienAtender = ({ gimnasioId }) => {
           </Tabs.Panel>
         </Tabs>
       </Card.Content>
+
+      {atendiendo && (
+        <DialogoTexto
+          titulo={`Atender a ${atendiendo.usuario.first_name}`}
+          etiqueta="Nota (opcional)"
+          boton="Marcar como atendido"
+          alCerrar={() => setAtendiendo(null)}
+          alAceptar={atender}
+        />
+      )}
+      {avisando && (
+        <DialogoTexto
+          titulo={`Mensaje para ${avisando.first_name}`}
+          etiqueta="Le llegará a la campana al momento"
+          boton="Enviar"
+          obligatorio
+          alCerrar={() => setAvisando(null)}
+          alAceptar={avisar}
+        />
+      )}
     </Card>
   )
 }
