@@ -5,7 +5,7 @@ import { cuando, paraInput } from '../utils/fecha'
 import { METODOS, nombreRonda } from '../utils/torneo'
 import { Podio } from './Podio'
 
-const Combate = ({ combate, elegido, alElegir }) => {
+export const Combate = ({ combate, elegido, alElegir }) => {
   const pase = combate.ganador && !combate.azul
 
   const esquina = (lado, color) => {
@@ -47,7 +47,7 @@ const Combate = ({ combate, elegido, alElegir }) => {
   )
 }
 
-const EditarCombate = ({ combate, salas, apuntar, programar, alCerrar }) => {
+export const EditarCombate = ({ combate, salas, apuntar, programar, alCerrar }) => {
   const [error, setError] = useState(null)
   const { metodo, marcador, fecha, sala, onInputChange } = useForm({
     metodo: combate.metodo || 'puntos',

@@ -1,3 +1,4 @@
+from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from gimnasios.permisos import EntrenadorEdita, EsEntrenador
@@ -262,3 +263,76 @@ def programar_todo(request, gimnasio_id, torneo_id):
         f"Ya tienes el horario de {torneo.nombre}",
     )
     return Response({"programados": programados})
+
+
+def avisar_combate(combate, titulo, texto):
+    for usuario in (combate.rojo, combate.azul):
+        Notificacion.objects.create(
+            usuario=usuario,
+            titulo=titulo,
+            texto=texto,
+            enlace=f"/gimnasios/{combate.gimnasio_id}/combates",
+        )
+
+
+@api_view(["GET", "POST"])
+@permission_classes([EntrenadorEdita])
+def combates_alumnos(request, gimnasio_id):
+    if request.method == "GET":
+        lista = Combate.objects.filter(gimnasio_id=gimnasio_id, categoria__isnull=True)
+        if request.membresia.rol == "alumno":
+            lista = lista.filter(Q(rojo=request.user) | Q(azul=request.user))
+        lista = lista.order_by("-fecha", "-id")
+        return Response(CombateSerializer(lista, many=True).data)
+
+    combate_srz = NuevoCombateSerializer(
+        data=request.data, context={"gimnasio_id": gimnasio_id}
+    )
+    if not combate_srz.is_valid():
+        return Response(combate_srz.errors, status=400)
+    combate = combate_srz.save(gimnasio_id=gimnasio_id)
+
+    rivales = f"{combate.rojo.get_full_name()} contra {combate.azul.get_full_name()}"
+    avisar_combate(combate, "Nuevo combate", rivales)
+    return Response(CombateSerializer(combate).data, status=201)
+
+
+@api_view(["PUT", "PATCH", "DELETE"])
+@permission_classes([EsEntrenador])
+def combate_alumnos(request, gimnasio_id, combate_id):
+    combate = get_object_or_404(
+        Combate, id=combate_id, gimnasio_id=gimnasio_id, categoria__isnull=True
+    )
+
+    if request.method == "DELETE":
+        combate.delete()
+        return Response(status=204)
+
+    if combate.ganador:
+        return error("Este combate ya se ha disputado")
+
+    if request.method == "PATCH":
+        fecha_srz = FechaCombateSerializer(combate, data=request.data)
+        if not fecha_srz.is_valid():
+            return Response(fecha_srz.errors, status=400)
+        fecha_srz.save()
+        return Response(CombateSerializer(combate).data)
+
+    resultado_srz = ResultadoSerializer(data=request.data)
+    if not resultado_srz.is_valid():
+        return Response(resultado_srz.errors, status=400)
+    datos = resultado_srz.validated_data
+    if datos["ganador"] not in (combate.rojo_id, combate.azul_id):
+        return error("El ganador tiene que ser rojo o azul")
+
+    combate.ganador_id = datos["ganador"]
+    combate.metodo = datos["metodo"]
+    combate.marcador = datos.get("marcador", "")
+    if not combate.fecha:
+        combate.fecha = timezone.now()
+    combate.save()
+
+    ganador = combate.ganador.get_full_name()
+    avisar_combate(combate, "Resultado del combate", f"Gana {ganador}")
+    return Response(CombateSerializer(combate).data)
+

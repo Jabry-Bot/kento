@@ -4,6 +4,12 @@ from . import views
 
 urlpatterns = [
     path("", views.torneos, name="torneos"),
+    path("combates/", views.combates_alumnos, name="combates_alumnos"),
+    path(
+        "combates/<int:combate_id>/",
+        views.combate_alumnos,
+        name="combate_alumnos",
+    ),
     path("<int:torneo_id>/", views.torneo, name="torneo"),
     path("<int:torneo_id>/avanzar/", views.avanzar, name="avanzar"),
     path(

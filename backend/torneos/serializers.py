@@ -162,3 +162,39 @@ class ResultadoSerializer(serializers.Serializer):
     ganador = serializers.IntegerField()
     metodo = serializers.ChoiceField(choices=METODOS_VICTORIA)
     marcador = serializers.CharField(max_length=20, required=False, allow_blank=True)
+
+
+class NuevoCombateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Combate
+        fields = ["rojo", "azul", "fecha", "sala"]
+        extra_kwargs = {
+            "rojo": {"required": True, "allow_null": False},
+            "azul": {"required": True, "allow_null": False},
+        }
+
+    def validate(self, datos):
+        gimnasio_id = self.context["gimnasio_id"]
+        if datos["rojo"] == datos["azul"]:
+            raise serializers.ValidationError({"azul": "Elige dos alumnos distintos"})
+        for lado in ("rojo", "azul"):
+            miembro = datos[lado].membresias.filter(gimnasio_id=gimnasio_id, active=True)
+            if not miembro.exists():
+                raise serializers.ValidationError({lado: "No es de este gimnasio"})
+        sala = datos.get("sala")
+        if sala and sala.gimnasio_id != gimnasio_id:
+            raise serializers.ValidationError({"sala": "Esa sala no es de este gimnasio"})
+        return datos
+
+
+class FechaCombateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Combate
+        fields = ["fecha", "sala"]
+        extra_kwargs = {"fecha": {"required": True, "allow_null": False}}
+
+    def validate_sala(self, sala):
+        if sala and sala.gimnasio_id != self.instance.gimnasio_id:
+            raise serializers.ValidationError("Esa sala no es de este gimnasio")
+        return sala
+

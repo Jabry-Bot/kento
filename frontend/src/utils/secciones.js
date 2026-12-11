@@ -29,6 +29,13 @@ const SECCIONES = [
     roles: TODOS,
   },
   {
+    ruta: 'combates',
+    texto: 'Combates',
+    trazo:
+      'M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M14.5 6.5 18 3h3v3l-3.5 3.5M5 14l4 4M7 17l-3 3M3 19l2 2',
+    roles: TODOS,
+  },
+  {
     ruta: 'examenes',
     texto: 'Exámenes',
     trazo: 'M12 22a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM8.5 11 6 3h4l2 5M15.5 11 18 3h-4l-2 5',

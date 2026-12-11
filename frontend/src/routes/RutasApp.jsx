@@ -21,6 +21,7 @@ import { Examenes } from '../pages/Examenes'
 import { Convocatoria } from '../pages/Convocatoria'
 import { Torneos } from '../pages/Torneos'
 import { Torneo } from '../pages/Torneo'
+import { Combates } from '../pages/Combates'
 import { Alumnos } from '../pages/Alumnos'
 import { Avisos } from '../pages/Avisos'
 import { FichaAlumno } from '../pages/FichaAlumno'
@@ -50,6 +51,7 @@ export const RutasApp = () => {
             element={<Convocatoria />}
           />
           <Route path="/gimnasios/:gimnasioId/torneos" element={<Torneos />} />
+          <Route path="/gimnasios/:gimnasioId/combates" element={<Combates />} />
           <Route path="/gimnasios/:gimnasioId/torneos/:torneoId" element={<Torneo />} />
           <Route path="/gimnasios/:gimnasioId/alumnos" element={<Alumnos />} />
           <Route path="/gimnasios/:gimnasioId/avisos" element={<Avisos />} />
