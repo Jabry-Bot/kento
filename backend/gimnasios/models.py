@@ -134,10 +134,14 @@ class Membresia(models.Model):
             active=True, disciplina__gimnasio=self.gimnasio
         )
         if disciplinas.exists():
-            ultimo = self.usuario.progresos.filter(
+            superados = self.usuario.progresos.filter(
                 estado="superado", objetivo__grado__disciplina__gimnasio=self.gimnasio
-            ).aggregate(models.Max("fecha"))["fecha__max"]
-            parado = (hoy - (timezone.localdate(ultimo) if ultimo else alta)).days
+            )
+            ultimo = superados.order_by("-fecha").first()
+            if ultimo:
+                parado = (hoy - timezone.localdate(ultimo.fecha)).days
+            else:
+                parado = (hoy - alta).days
             if parado >= 30:
                 puntos += 25 if parado >= 60 else 10
                 motivos["estancamiento"] = f"{parado} días sin progresar"

@@ -60,41 +60,50 @@ class Torneo(models.Model):
             franja.turnos(duracion) * franja.a_la_vez() for franja in self.franjas.all()
         )
 
-    def turnos(self):
+    def turnos(self, cuantos):
         duracion = timedelta(minutes=self.duracion_combate)
         franjas = list(self.franjas.all())
+        lista = []
         dia = self.fecha
-        while True:
+        while len(lista) < cuantos:
             for franja in franjas:
                 if franja.dia_semana != dia.weekday():
                     continue
                 salas = list(franja.salas.all()) or [None]
                 momento = datetime.combine(dia, franja.hora_inicio)
                 for _ in range(franja.turnos(duracion)):
-                    yield timezone.make_aware(momento), salas
+                    lista.append((timezone.make_aware(momento), salas))
                     momento += duracion
             dia += timedelta(days=1)
+        return lista
 
     def programar(self):
         if self.combates_por_semana() < 1:
             return 0
-        turnos = self.turnos()
-        turno, salas = next(turnos)
-        libres = list(salas)
-        ronda = None
         pendientes = Combate.objects.filter(
             categoria__torneo=self, ganador__isnull=True
         ).order_by("ronda", "categoria_id", "posicion")
+        de_otros = Combate.objects.filter(
+            gimnasio=self.gimnasio, sala__isnull=False, fecha__isnull=False
+        ).exclude(categoria__torneo=self)
+        turnos = self.turnos(pendientes.count() + de_otros.count() + 1)
+
+        numero = 0
+        turno, salas = turnos[numero]
+        libres = list(salas)
+        ronda = None
 
         for combate in pendientes:
             if combate.ronda != ronda and len(libres) < len(salas):
-                turno, salas = next(turnos)
+                numero += 1
+                turno, salas = turnos[numero]
                 libres = list(salas)
             ronda = combate.ronda
 
             while True:
                 if not libres:
-                    turno, salas = next(turnos)
+                    numero += 1
+                    turno, salas = turnos[numero]
                     libres = list(salas)
                 sala = libres.pop(0)
                 ocupada = Combate.objects.filter(sala=sala, fecha=turno).exclude(

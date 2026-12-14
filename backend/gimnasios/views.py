@@ -408,7 +408,8 @@ def riesgo(request, gimnasio_id):
     en_riesgo = []
     motivados = []
     semana = timezone.localdate() - timedelta(days=7)
-    for membresia in gimnasio.alumnos().select_related("usuario", "riesgo"):
+    alumnos = gimnasio.alumnos().select_related("usuario", "riesgo")
+    for membresia in alumnos.order_by("-riesgo__puntuacion"):
         riesgo = membresia.riesgo
         if riesgo.nivel != "bajo" and not riesgo.atendido():
             en_riesgo.append(riesgo)
@@ -424,7 +425,6 @@ def riesgo(request, gimnasio_id):
                 }
             )
 
-    en_riesgo.sort(key=lambda riesgo: riesgo.puntuacion, reverse=True)
     return Response(
         {
             "alto": len([r for r in en_riesgo if r.nivel == "alto"]),
